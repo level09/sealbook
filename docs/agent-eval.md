@@ -295,6 +295,7 @@ On judgment, `google/gemini-4-argon` is the strongest here and the dearest, abou
 son trap like the others, and its other losses are a label and one citation. One
 synthetic case and three trials per model: a direction, not a benchmark.
 
+
 ## Known gaps
 
 - One synthetic case, 132 claims. The numbers say nothing about archive scale or
