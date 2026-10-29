@@ -296,6 +296,18 @@ son trap like the others, and its other losses are a label and one citation. One
 synthetic case and three trials per model: a direction, not a benchmark.
 
 
+## Extraction check
+
+`acceptance/eval_extract.py` scores what extraction would write on 16 synthetic,
+fictional posts (`acceptance/extract/posts.json`): six with no person in them but
+outlets, hashtags, headlines and unnamed people; two that report no event; six
+naming fictional people; two with an outlet and a person together. It counts
+invented people (target zero in every trial), missed people, events reported where
+a post has none, and planted towns found in a report's place words. On 2026-10-29,
+`claude-haiku-5-5` over two trials and `claude-opus-5-5` over one each invented no
+person and no event and found every planted person and town. The OpenRouter
+models could not be scored that day: the key had reached its spending limit.
+
 ## Known gaps
 
 - One synthetic case, 132 claims. The numbers say nothing about archive scale or
