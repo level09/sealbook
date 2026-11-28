@@ -1930,11 +1930,12 @@ wheels = [
 
 [[package]]
 name = "quart-security"
-version = "2.4.0"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
     { name = "argon2-cffi" },
+    { name = "bcrypt" },
     { name = "blinker" },
     { name = "cbor2" },
     { name = "cryptography" },
@@ -1948,9 +1949,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c5/81/76e951a590b2033574e56337ac019a15905663d75bfe24454f7719df4c8d/quart_security-2.4.0.tar.gz", hash = "sha256:32f667399b672a98e8053ca783303742e8a36b90cd3ad68f87b0419e9f1d57d7", size = 47227, upload-time = "2026-11-17T12:12:31.237Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/c3/1ca88a06329a8987a77aca1ebaa5e19b81ad2b8a1b3840c92822a7c8a2c7/quart_security-2.5.0.tar.gz", hash = "sha256:dc3db6db21ad6a52c5162cbd3aeb20b93570f9d9762c0c2b57086afbd48d6ea4", size = 48500, upload-time = "2026-11-28T22:33:53.403Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/62/2de9237472d02f4da0a56de61721e5b47fb7c3b829486efef7dd30d9af83/quart_security-2.4.0-py3-none-any.whl", hash = "sha256:a5c9acc86339daa842ab0b8eeaf0534e2d16504662a407cbc548c4397cee2722", size = 54834, upload-time = "2026-11-17T12:12:29.639Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/3b/fb241c0d6f1472062221c37918e9e72b589b1fe0b44bbb68a5900bdcdb09/quart_security-2.5.0-py3-none-any.whl", hash = "sha256:c5c92abfc9508845499540b5550760851248a7f169e1dd7553d0652de40b80cc", size = 55745, upload-time = "2026-11-28T22:33:52.363Z" },
 ]
 
 [[package]]
@@ -2208,7 +2209,7 @@ requires-dist = [
     { name = "playwright", specifier = ">=1.64.1" },
     { name = "pypdf", specifier = ">=6.21,<7" },
     { name = "pypdfium2", specifier = ">=5,<6" },
-    { name = "stkit", specifier = ">=17.17.0,<18" },
+    { name = "stkit", specifier = ">=17.20.0,<18" },
     { name = "stkit", extras = ["full"], marker = "extra == 'full'" },
     { name = "yt-dlp", specifier = "==2026.10.21" },
 ]
@@ -2278,7 +2279,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.18.1"
+version = "17.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2309,9 +2310,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d2/7b/0cedc2402a05f27567fe9f202ba9ffde0de0f389a0b567d1fb8d2b860b93/stkit-17.18.1.tar.gz", hash = "sha256:aad7c33e7268d0e87129da054c75b5b2e76c61a1fc609737a5a717ca0609a9c1", size = 1997348, upload-time = "2026-11-28T19:56:48.564Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/f6/92ff7b4908033813c28483343c3b9c5694536292773db3240a2c6b883fac/stkit-17.20.0.tar.gz", hash = "sha256:58477ffe1f8f617896444daee041f35f897ba4468d62cc150a0ebf5a2c6c55ec", size = 1999433, upload-time = "2026-11-28T22:38:24.591Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/28/8338e03d5e16830241a254919f5bb3e6bf7da140b08529a992e8b3ffa064/stkit-17.18.1-py3-none-any.whl", hash = "sha256:f2a6b17a5efcd71ae448be17a80807c175f3b451e846abbc2b12f7644c581544", size = 1884156, upload-time = "2026-11-28T19:56:47.109Z" },
+    { url = "https://files.pythonhosted.org/packages/71/15/5cb9d0393f29570560d919ed2ab8bba5cba1fdf1c552d429cb62df4cf4c7/stkit-17.20.0-py3-none-any.whl", hash = "sha256:1220d5e7f5986e279dd84fe9c057b1067369b43e2b4ec641af0e5cd8aa68d4b6", size = 1885544, upload-time = "2026-11-28T22:38:22.786Z" },
 ]
 
 [package.optional-dependencies]
