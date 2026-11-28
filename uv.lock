@@ -2278,7 +2278,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.18.0"
+version = "17.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2309,9 +2309,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b2/b0/a00948401b87c104ff863dc94dcc30c193f5e62ebaaa573cd545a587253c/stkit-17.18.0.tar.gz", hash = "sha256:a29b9852cba1a1b19e45dfedaf70f3424abca630ac7ae3aadf679d308c65f125", size = 1996962, upload-time = "2026-11-28T19:34:19.865Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/7b/0cedc2402a05f27567fe9f202ba9ffde0de0f389a0b567d1fb8d2b860b93/stkit-17.18.1.tar.gz", hash = "sha256:aad7c33e7268d0e87129da054c75b5b2e76c61a1fc609737a5a717ca0609a9c1", size = 1997348, upload-time = "2026-11-28T19:56:48.564Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e7/38/8b084e1fa408cf42bc003ffd0b84fe0565efb84ab421201befe1db2bb2ae/stkit-17.18.0-py3-none-any.whl", hash = "sha256:e0ce53d11a0b2ac5fb84b9b259608318a99cc49c271d6e62a005c9c9d9129fe4", size = 1883985, upload-time = "2026-11-28T19:34:18.365Z" },
+    { url = "https://files.pythonhosted.org/packages/88/28/8338e03d5e16830241a254919f5bb3e6bf7da140b08529a992e8b3ffa064/stkit-17.18.1-py3-none-any.whl", hash = "sha256:f2a6b17a5efcd71ae448be17a80807c175f3b451e846abbc2b12f7644c581544", size = 1884156, upload-time = "2026-11-28T19:56:47.109Z" },
 ]
 
 [package.optional-dependencies]
