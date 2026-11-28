@@ -8,14 +8,12 @@ from datetime import UTC, date, datetime
 from io import BytesIO
 from unittest import mock
 
-from alembic import command
 from PIL import Image
 from sqlalchemy import func, select, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 
 from sealbook import blobs
@@ -178,11 +176,9 @@ class RulesTest(unittest.TestCase):
 class DiscoverTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        self.url = make_url(url).set(drivername="postgresql+asyncpg")
+        self.url = make_url(url)
         blob_dir = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(mock.patch.object(Config, "BLOB_DIR", blob_dir))
 

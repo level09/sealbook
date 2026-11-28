@@ -52,8 +52,11 @@ uv run stk report                 # Static project review artifact
 uv run stk shell                  # Async REPL: app, live db session, models, top-level await (ptpython)
 uv run stk shell -c "await count(User)"  # One-shot query, prints last expression
 uv run stk new <module>            # Scaffold + migrate, ends at a URL you can open
-uv run python -m unittest discover -s tests
+uv run stk test                    # Every tests/ module in its own process, one per core (-j N); 903 tests in about 6 minutes on 8 jobs
+uv run stk test tests.test_review  # One module
 ```
+
+A test that needs Postgres gets its own database from `migrated_database_url` (stk.migrations), copied from a template migrated once per process, so modules share nothing.
 
 ### Commit hooks
 

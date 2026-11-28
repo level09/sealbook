@@ -16,14 +16,12 @@ from urllib.parse import parse_qs, urlsplit
 
 import stk
 import stk.extensions as ext
-from alembic import command
 from PIL import Image
 from quart_security import hash_password
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.engine import make_url
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 from stk.user.models import Role, User, roles_users
 
@@ -51,8 +49,6 @@ PASSWORD = "Password123!"
 
 
 class McpConfig(stk.TestingConfig, Config):
-    TESTING = True
-    SESSION_TYPE = None
     SECURITY_COOKIE_SECURE = False
     SESSION_COOKIE_SECURE = False
     SECURITY_PASSWORD_BREACH_CHECK = False
@@ -82,11 +78,9 @@ def pkce():
 class McpTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        async_url = make_url(url).set(drivername="postgresql+asyncpg")
+        async_url = make_url(url)
         self.app = create_app(
             type(
                 "Bound",

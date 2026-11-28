@@ -16,9 +16,7 @@ from sealbook.settings import Config
 
 
 class SecurityConfig(stk.TestingConfig, Config):
-    TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite+aiosqlite:///:memory:"
-    SESSION_TYPE = None
     SECURITY_COOKIE_SECURE = False
     SECURITY_PASSWORD_SALT = "test-salt"
     QUART_RATE_LIMITER_ENABLED = False
