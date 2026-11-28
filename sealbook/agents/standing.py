@@ -17,6 +17,26 @@ from sealbook.settings import Config
 
 TOOL = "standing"
 PER_CALL = 12
+
+
+def screen_parts(claims) -> list[list]:
+    """Claims in screen calls of up to PER_CALL, one person's claims kept together.
+    A call per person spent a 222-person case's budget on round trips: 108 calls
+    read 193 of 428 claims (case-four-names, 2026-11-25)."""
+    groups = {}
+    for claim in claims:
+        groups.setdefault(claim.person or claim.subject, []).append(claim)
+    parts, part = [], []
+    for group in groups.values():
+        for i in range(0, len(group), PER_CALL):
+            chunk = group[i : i + PER_CALL]
+            if len(part) + len(chunk) > PER_CALL:
+                parts.append(part)
+                part = []
+            part += chunk
+    return parts + [part] if part else parts
+
+
 BUDGET_SECONDS = LEASE.total_seconds() - max(90, Config.ROUTE_LOCAL_TIMEOUT + 15)
 VERSION = "standing-3"
 SCREEN = (
@@ -143,14 +163,7 @@ async def standing(c):
         if previous.status == "done":
             old = read.read_output(await c.s.get(Blob, previous.output_hash))
             seen.update(match_key(m["claims"]) for m in old["matches"])
-    groups = {}
-    for claim in selected:
-        groups.setdefault(claim.person or claim.subject, []).append(claim)
-    parts = [
-        group[i : i + PER_CALL]
-        for group in groups.values()
-        for i in range(0, len(group), PER_CALL)
-    ]
+    parts = screen_parts(selected)
     h = Handles()
     c.run.prompt_hash = read.prompt_hash(VERSION, SCREEN, JUDGE, SCREEN_SCHEMA, SCHEMA)
     if c.run.model_requested == read.FIXED:

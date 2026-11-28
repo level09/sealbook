@@ -155,15 +155,7 @@ async def ask(c) -> str:
         return got["answer"]
 
     names = {p: case.name(p) for p in {x.person for x in case.claims if x.person}}
-    groups = {}
-    for claim in case.claims:
-        groups.setdefault(claim.person or claim.subject, []).append(claim)
-    parts = [
-        g[i : i + standing.PER_CALL]
-        for g in groups.values()
-        for i in range(0, len(g), standing.PER_CALL)
-    ]
-    for part in parts:
+    for part in standing.screen_parts(case.claims):
         if time.monotonic() - started > standing.BUDGET_SECONDS / 2:
             unread += len(part)
             continue
