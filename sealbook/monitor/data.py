@@ -11,7 +11,7 @@ from calendar import monthrange
 from datetime import date
 from itertools import combinations
 
-from sqlalchemy import Text, case, cast, func, or_, select
+from sqlalchemy import Text, case, cast, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -893,7 +893,9 @@ def map_layer(rows: list[dict], places: dict) -> dict:
 # --- review cards ---------------------------------------------------------------
 
 
-async def invariants(db: AsyncSession, st: Statement, row: dict) -> list[dict]:
+async def invariants(
+    db: AsyncSession, st: Statement, row: dict, stale: dict | None = None
+) -> list[dict]:
     """The checks that keep Accept disabled: span exists in the source bytes (or,
     for identity, its basis stands), date inside the document's range, subject not
     stale. ok is True, False, or None when it cannot be checked yet. A failed stale
@@ -943,49 +945,86 @@ async def invariants(db: AsyncSession, st: Statement, row: dict) -> list[dict]:
             "note": f"{'after' if late else 'within'} the document date {doc['date']}",
         }
 
-    # Stale means a value for this prop was accepted after the head the proposal saw.
-    # Other props moving on (a name accepted, a view logged) do not touch this card.
-    seq = select(func.max(Chain.seq)).join(
-        Statement,
-        (Chain.kind == "statement") & (Chain.ref == cast(Statement.id, Text)),
-    )
-    accepted = [
-        str(i)
-        for i in (
-            await db.execute(
-                select(Statement.id)
-                .join(StatementTier, StatementTier.statement_id == Statement.id)
-                .where(
-                    Statement.subject == st.subject,
-                    Statement.prop == st.prop,
-                    Statement.id != st.id,
-                    StatementTier.tier == Tier.ACCEPTED,
-                )
-            )
-        ).scalars()
-    ]
-    # A sibling became accepted when it was written or when a review accepted it,
-    # whichever came later: an old proposal accepted today is a new rival.
-    rival = accepted and await db.scalar(
-        seq.where(
-            Statement.id.in_(accepted)
-            | (
-                (Statement.prop == Prop.REVIEW)
-                & Statement.subject.in_([f"statement:{i}" for i in accepted])
-            )
-        )
-    )
-    seen = (
-        await db.scalar(seq.where(Statement.hash == st.based_on)) if st.based_on else 0
-    )
-    stale = {"name": "subject not stale", "ok": (rival or 0) <= (seen or 0)}
-    stale["note"] = (
-        "subject unchanged" if stale["ok"] else "subject changed since proposal"
-    )
-    if not stale["ok"]:
-        # The reviewer accepts against the head they were shown; commit re-checks it.
-        stale["acknowledge"] = await subject_head(db, st.subject)
+    if stale is None:
+        stale = (await stale_checks(db, [st]))[st.id]
     return [span, dated, stale]
+
+
+async def stale_checks(db: AsyncSession, sts: list[Statement]) -> dict:
+    """Each statement's "subject not stale" check, in four queries for a whole list.
+
+    Stale means a value for the statement's prop was accepted after the head the
+    proposal saw. Other props moving on (a name accepted, a view logged) do not touch
+    it. A sibling became accepted when it was written or when a review accepted it,
+    whichever came later: an old proposal accepted today is a new rival. Per card
+    this took three or four queries; 200 Desk cards spent 2.6 s on them (2026-11-28).
+    """
+    if not sts:
+        return {}
+    pairs = {(st.subject, st.prop) for st in sts}
+    siblings: dict = {}
+    for sid, subject, prop in await db.execute(
+        select(Statement.id, Statement.subject, Statement.prop)
+        .join(StatementTier, StatementTier.statement_id == Statement.id)
+        .where(
+            tuple_(Statement.subject, Statement.prop).in_(pairs),
+            StatementTier.tier == Tier.ACCEPTED,
+        )
+    ):
+        siblings.setdefault((subject, prop), []).append(sid)
+    ids = {i for v in siblings.values() for i in v}
+    on_chain = (Chain.kind == "statement") & (Chain.ref == cast(Statement.id, Text))
+    when: dict = {}
+    if ids:
+        for sid, seq in await db.execute(
+            select(Statement.id, Chain.seq)
+            .join(Chain, on_chain)
+            .where(Statement.id.in_(ids))
+        ):
+            when[sid] = max(when.get(sid, 0), seq)
+        for subject, seq in await db.execute(
+            select(Statement.subject, Chain.seq)
+            .join(Chain, on_chain)
+            .where(
+                Statement.prop == Prop.REVIEW,
+                Statement.subject.in_([f"statement:{i}" for i in ids]),
+            )
+        ):
+            sid = uuid.UUID(subject.removeprefix("statement:"))
+            when[sid] = max(when.get(sid, 0), seq)
+    hashes = {st.based_on for st in sts if st.based_on}
+    seen = dict(
+        (
+            await db.execute(
+                select(Statement.hash, Chain.seq)
+                .join(Chain, on_chain)
+                .where(Statement.hash.in_(hashes))
+            )
+        ).all()
+        if hashes
+        else []
+    )
+    out = {}
+    for st in sts:
+        rival = max(
+            (
+                when.get(i, 0)
+                for i in siblings.get((st.subject, st.prop), ())
+                if i != st.id
+            ),
+            default=0,
+        )
+        ok = rival <= seen.get(st.based_on, 0)
+        check = {
+            "name": "subject not stale",
+            "ok": ok,
+            "note": "subject unchanged" if ok else "subject changed since proposal",
+        }
+        if not ok:
+            # The reviewer accepts against the head they were shown; commit re-checks it.
+            check["acknowledge"] = await subject_head(db, st.subject)
+        out[st.id] = check
+    return out
 
 
 async def _basis(db: AsyncSession, st: Statement) -> dict:
@@ -1043,11 +1082,12 @@ async def _cards(db: AsyncSession, q) -> list[dict]:
         runs=[r[0].run_id for r in rows],
         principals=[r[0].author_id for r in rows],
     )
+    stale = await stale_checks(db, [r[0] for r in rows])
     cards = []
     for st, tier, reason, value, used in rows:
         row = ctx.statement(st, tier, reason, value)
         row["used"] = used
-        row["invariants"] = await invariants(db, st, row)
+        row["invariants"] = await invariants(db, st, row, stale[st.id])
         cards.append(row)
     return cards
 
