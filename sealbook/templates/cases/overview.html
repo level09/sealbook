@@ -256,8 +256,8 @@ import {AskCase} from '/static/js/components/AskCase.js';
 import {STATUS, brokenLine, day, peerLine, reveal, signing, statusLine} from '/static/js/conclusions.js';
 
 const CASE_KINDS = ['case', 'demo', 'test'];
-const KIND_HEAD = {demo: 'Guide demo', test: 'Test data'};
-const KIND_WHY = {demo: "The Guide's walkthroughs open these.", test: 'Fixtures for checks, not investigations.'};
+const KIND_HEAD = {demo: 'Demo cases', test: 'Test data'};
+const KIND_WHY = {demo: 'Seeded for the Guide and the demo script, not investigations.', test: 'Fixtures for checks, not investigations.'};
 const TIERS = [{k: 'accepted', s: 'accepted, signed by a person'}, {k: 'corroborated', s: 'corroborated by independent origins', href: '/people'}, {k: 'unconfirmed', s: 'waiting for a person to decide', href: '/review?box=open'}];
 // What a case holds, in the words a reader uses; a case with no people still has these.
 const KINDS = [['claims', 'claim', 'claims'], ['links', 'link between records', 'links between records'], ['findings', 'finding', 'findings'], ['matches', 'copy match', 'copy matches']];
@@ -269,7 +269,7 @@ window.app = Vue.createApp({
   mixins: [layoutMixin, signing], delimiters: config.delimiters,
   data: () => ({showTest: false, KIND_HEAD, KIND_WHY, cases: null, film: null, s: null, away: null, todo: null, cc: null, ccError: '', todoError: '', ask: null, error: '', reading: false, done: 0, TIERS, STATUS}),
   computed: {
-    // Investigations, then the Guide's demo cases, then test data; each latest first.
+    // Investigations, then the seeded demo cases, then test data; each latest first.
     sortedCases() {
       const at = c => c.last_added || c.created_at || '', rank = c => CASE_KINDS.indexOf(c.kind);
       return [...(this.cases || [])].sort((a, b) => rank(a) - rank(b) || at(b).localeCompare(at(a)) || a.name.localeCompare(b.name));

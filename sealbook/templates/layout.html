@@ -336,8 +336,8 @@
                 return [n('sources', 'source'), n('people', 'person'), c.last_added && `last added ${daysAgo(c.last_added)}`].filter(Boolean).join(', ');
             },
             caseInfo() { return this.caseDetails.find(c => c.slug === this.caseSel) || null; },
-            // Test data stays off the rail unless open; All cases lists it.
-            railCases() { return this.caseList.filter(c => this.caseKinds[c] !== 'test' || this.caseOn(c)); },
+            // Investigations only, and whichever case is open; All cases lists the demo and test data.
+            railCases() { return this.caseList.filter(c => (this.caseKinds[c] || 'case') === 'case' || this.caseOn(c)); },
             caseOptions() {
                 return [...this.caseList.map(c => ({title: this.caseName(c), value: c})), {title: 'All investigations', value: 'all'}];
             },
@@ -391,7 +391,7 @@
             // A heading where the kind changes: investigations need none.
             railHead(i) {
                 const k = this.caseKinds[this.railCases[i]];
-                return k !== 'case' && k !== (i ? this.caseKinds[this.railCases[i - 1]] : 'case') ? ({demo: 'Guide demo', test: 'Test data'}[k] || '') : '';
+                return k !== 'case' && k !== (i ? this.caseKinds[this.railCases[i - 1]] : 'case') ? ({demo: 'Demo cases', test: 'Test data'}[k] || '') : '';
             },
             // Two letters from the name's first words, skipping numbers and small words: "Branch 999 and Jdeideh" is BJ.
             caseMono(slug) {

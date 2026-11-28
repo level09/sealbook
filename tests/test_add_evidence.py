@@ -176,7 +176,7 @@ class IntakeTest(unittest.IsolatedAsyncioTestCase):
             await ensure_case(s, "case-a-fixture", kind="test")
             await s.commit()
         switcher = await (await client.get("/api/monitor/investigations")).get_json()
-        # Investigations first, then the Guide's demo cases, then test data.
+        # Investigations first, then the seeded demo cases, then test data.
         self.assertEqual(
             switcher["items"], ["case-r", "case-rr", "case-a-demo", "case-a-fixture"]
         )

@@ -16,7 +16,7 @@ class Case(Base):
     slug = Column(Text, nullable=False, unique=True)
     name = Column(Text, nullable=False)
     description = Column(Text, nullable=False, default="", server_default="")
-    # "case" for investigations, "demo" for the Guide's seeded cases, "test" for
+    # "case" for investigations, "demo" for seeded demo cases, "test" for
     # fixtures: lists show investigations first and the others under their own head.
     kind = Column(Text, nullable=False, default="case", server_default="case")
     # Null for cases backfilled from acquisitions: nobody is known to have made them.
