@@ -36,12 +36,14 @@ export const AskCase = {
       }
       if (generation === this.generation) this.load(generation);
     },
-    // One chip per source, however many of its claims a sentence cites.
-    bySource(claims) {
+    // The answer's sources numbered once, in the order its sentences first cite
+    // them: a sentence shows numbers, and the list under the answer shows titles.
+    sources(q) {
       const m = new Map();
-      for (const c of claims) { const g = m.get(c.href) || {href: c.href, title: c.source, n: 0}; g.n++; m.set(c.href, g); }
-      return [...m.values()];
+      for (const c of q.sentences.flatMap(s => s.claims)) if (!m.has(c.href)) m.set(c.href, {href: c.href, title: c.source, n: m.size + 1});
+      return m;
     },
+    refs(q, claims) { const m = this.sources(q); return [...new Set(claims.map(c => c.href))].map(h => m.get(h)); },
     lockedOf(q) { return [...new Map(q.sentences.flatMap(s => s.locked).map(l => [l.href, l])).values()]; },
     when(iso) { return new Date(iso).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); },
   },
@@ -64,7 +66,7 @@ export const AskCase = {
         <ol v-else-if="q.sentences.length" class="ask-lines">
           <li v-for="(s, i) in q.sentences" :key="i">
             <template v-if="s.text"><span dir="auto">{{ s.text }}</span>
-              <span class="ask-cites"><a v-for="g in bySource(s.claims)" :key="g.href" :href="g.href" class="ask-cite" :title="g.title"><i class="ti ti-file-text" aria-hidden="true"></i><span class="ask-src" dir="auto">{{ g.title }}</span><span v-if="g.n > 1" class="ask-n">{{ g.n }}</span></a></span>
+              <sup class="ask-refs"><a v-for="g in refs(q, s.claims)" :key="g.href" :href="g.href" :title="g.title" :aria-label="'Source ' + g.n + ': ' + g.title">{{ g.n }}</a></sup>
               <details class="ask-claims"><summary>{{ s.claims.length }} claim{{ s.claims.length > 1 ? 's' : '' }} cited</summary>
                 <ul><li v-for="c in s.claims" :key="c.id"><i class="ti" :class="c.decided ? 'ti-circle-check' : 'ti-circle-dashed'" :title="c.decided ? 'accepted' : 'not yet decided'" aria-hidden="true"></i> {{ c.field }}: <span dir="auto">{{ c.value }}</span><template v-if="c.when">, {{ c.when }}</template></li></ul>
               </details>
@@ -73,6 +75,9 @@ export const AskCase = {
           </li>
         </ol>
         <p v-else class="ov-muted">{{ q.outcome?.reason || 'No answer.' }}</p>
+        <ol v-if="q.sentences.some(s => s.text && s.claims.length)" class="ask-sources" aria-label="Sources">
+          <li v-for="g in sources(q).values()" :key="g.href"><span class="ask-n">{{ g.n }}</span><a :href="g.href" dir="auto">{{ g.title }}</a></li>
+        </ol>
         <p v-if="q.unread || q.over" class="ov-muted text-body-small">{{ q.unread + q.over }} claims {{ q.unread ? 'were not read in time' : 'were past what one answer reads' }}; the answer may miss them.</p>
         <p v-if="q.demo" class="ov-muted text-body-small">Demo answer from a fixed rule, no model ran.</p>
       </template>
