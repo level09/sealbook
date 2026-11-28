@@ -102,13 +102,17 @@ async def create(
 
 
 async def ensure(
-    db: AsyncSession, slug: str, by=None, name=None, description=""
+    db: AsyncSession, slug: str, by=None, name=None, description="", kind="case"
 ) -> Case:
     """For seeds and scripts that write acquisitions directly, not for intake."""
     found = await db.scalar(select(Case).where(Case.slug == slug))
     if found is None:
         found = Case(
-            slug=slug, name=name or slug, description=description, created_by=by
+            slug=slug,
+            name=name or slug,
+            description=description,
+            created_by=by,
+            kind=kind,
         )
         db.add(found)
         await db.flush()
@@ -152,6 +156,7 @@ async def listing(db: AsyncSession) -> list[dict]:
                 "slug": c.slug,
                 "name": c.name,
                 "description": c.description,
+                "kind": c.kind,
                 "sources": n,
                 "people": len(await people.roster(db, c.slug, groups)) if n else 0,
                 "last_added": last.isoformat() if last else None,

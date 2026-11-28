@@ -71,9 +71,13 @@ async def page():
 @monitor.get("/api/monitor/investigations")
 async def investigations():
     """Case switcher options for the top bar on every page, with each case's name."""
-    names = dict((await g.db_session.execute(select(Case.slug, Case.name))).all())
+    rows = (await g.db_session.execute(select(Case.slug, Case.name, Case.kind))).all()
     return json_response(
-        {"items": await data.investigations(g.db_session), "names": names}
+        {
+            "items": await data.investigations(g.db_session),
+            "names": {slug: name for slug, name, _ in rows},
+            "kinds": {slug: kind for slug, _, kind in rows},
+        }
     )
 
 

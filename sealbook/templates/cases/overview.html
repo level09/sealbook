@@ -67,6 +67,8 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
 .cl-head p { margin-top: 4px; }
 .cl-cols, .cl-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 80px 80px 150px; gap: 16px; align-items: center; padding: 12px 20px; }
 .cl-cols { padding-block: 8px; border-top: 1px solid var(--line); }
+.cl-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 20px 6px; border-top: 1px solid var(--line); background: var(--wash); }
+.ov-page a.cl-more { display: block; color: var(--ink-3); }
 .cl-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-k { display: none; color: var(--ink-3); }
 @media (max-width: 759px) {
@@ -107,18 +109,22 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
     <header class="cl-head">
       <div>
         <h1 id="cl-h" class="text-headline-small">Cases</h1>
-        <p class="ov-muted text-body-medium">${ cases ? plural(cases.length, 'case') + ', latest evidence first. Open one to see where it stands.' : 'Loading the cases.' }</p>
+        <p class="ov-muted text-body-medium">${ cases ? plural(cases.length - testCount, 'case') + ', latest evidence first. Open one to see where it stands.' : 'Loading the cases.' }</p>
       </div>
       <v-btn variant="outlined" prepend-icon="ti ti-folder-plus" href="/ingest/?new-case">New case</v-btn>
     </header>
     <div v-if="cases && cases.length" class="cl-cols ov-muted text-label-medium" aria-hidden="true"><span>Case</span><span>Status</span><span>Sources</span><span>People</span><span>Last evidence added</span></div>
-    <a v-for="c in sortedCases" :key="c.slug" class="ov-row cl-row" href="/cases/overview" @click.prevent="openCase(c.slug)">
+    <template v-for="(c, i) in shownCases" :key="c.slug">
+    <div v-if="c.kind !== 'case' && c.kind !== (shownCases[i - 1] || {}).kind" class="cl-group"><span class="text-title-small">${ KIND_HEAD[c.kind] }</span><span class="ov-muted text-body-small">${ KIND_WHY[c.kind] }</span></div>
+    <a class="ov-row cl-row" href="/cases/overview" @click.prevent="openCase(c.slug)">
       <span class="cl-name"><span class="t d-block" dir="auto">${ c.name }</span><span v-if="c.description" class="ov-muted text-body-small d-block cl-desc" dir="auto">${ c.description }</span></span>
       <span><span class="cc-status" :class="STATUS[c.status].cls"><i :class="STATUS[c.status].icon" aria-hidden="true"></i>${ STATUS[c.status].short || STATUS[c.status].label }</span></span>
       <span><span class="cl-k">Sources </span>${ c.sources.toLocaleString() }</span>
       <span><span class="cl-k">People </span>${ c.people.toLocaleString() }</span>
       <span class="ov-muted">${ c.last_added ? day(c.last_added) : 'No evidence yet' }</span>
     </a>
+    </template>
+    <a v-if="testCount && !showTest" href="#" class="ov-row cl-more ov-muted text-body-medium" @click.prevent="showTest = true">Show ${ plural(testCount, 'test case') }</a>
     <p v-if="cases && !cases.length" class="ov-empty ov-muted mb-0">No cases yet. A case starts with its first evidence: New case, then add the files.</p>
   </section>
   <v-alert v-if="error" type="error" density="compact">${ error }</v-alert>
@@ -249,6 +255,9 @@ import {plural} from '/static/js/changes.js';
 import {AskCase} from '/static/js/components/AskCase.js';
 import {STATUS, brokenLine, day, peerLine, reveal, signing, statusLine} from '/static/js/conclusions.js';
 
+const CASE_KINDS = ['case', 'demo', 'test'];
+const KIND_HEAD = {demo: 'Guide demo', test: 'Test data'};
+const KIND_WHY = {demo: "The Guide's walkthroughs open these.", test: 'Fixtures for checks, not investigations.'};
 const TIERS = [{k: 'accepted', s: 'accepted, signed by a person'}, {k: 'corroborated', s: 'corroborated by independent origins', href: '/people'}, {k: 'unconfirmed', s: 'waiting for a person to decide', href: '/review?box=open'}];
 // What a case holds, in the words a reader uses; a case with no people still has these.
 const KINDS = [['claims', 'claim', 'claims'], ['links', 'link between records', 'links between records'], ['findings', 'finding', 'findings'], ['matches', 'copy match', 'copy matches']];
@@ -258,12 +267,15 @@ const when = iso => new Date(iso).toLocaleString(undefined, {day: 'numeric', mon
 
 window.app = Vue.createApp({
   mixins: [layoutMixin, signing], delimiters: config.delimiters,
-  data: () => ({cases: null, film: null, s: null, away: null, todo: null, cc: null, ccError: '', todoError: '', ask: null, error: '', reading: false, done: 0, TIERS, STATUS}),
+  data: () => ({showTest: false, KIND_HEAD, KIND_WHY, cases: null, film: null, s: null, away: null, todo: null, cc: null, ccError: '', todoError: '', ask: null, error: '', reading: false, done: 0, TIERS, STATUS}),
   computed: {
+    // Investigations, then the Guide's demo cases, then test data; each latest first.
     sortedCases() {
-      const at = c => c.last_added || c.created_at || '';
-      return [...(this.cases || [])].sort((a, b) => at(b).localeCompare(at(a)) || a.name.localeCompare(b.name));
+      const at = c => c.last_added || c.created_at || '', rank = c => CASE_KINDS.indexOf(c.kind);
+      return [...(this.cases || [])].sort((a, b) => rank(a) - rank(b) || at(b).localeCompare(at(a)) || a.name.localeCompare(b.name));
     },
+    shownCases() { return this.sortedCases.filter(c => c.kind !== 'test' || this.showTest); },
+    testCount() { return this.sortedCases.filter(c => c.kind === 'test').length; },
     itemTotal() { return this.s ? TIERS.reduce((n, t) => n + this.tierCount(t.k), 0) : 0; },
     // The standing conclusion whose citations the accepted count includes.
     restsOn() { return (this.cc?.conclusions || []).find(c => c.state !== 'erased' && c.rests_on?.length)?.rests_on.length || 0; },
@@ -297,7 +309,7 @@ window.app = Vue.createApp({
       return [
         ...d.assigned.map(a => ({key: a.sha, title: a.title, why: a.status === 'returned' ? 'Returned to you for changes.' : 'Assigned to you. Read it and decide its claims.', href: '/evidence/' + a.sha, pill: a.status === 'returned' ? 'returned' : late(a.due) ? 'overdue' : a.priority + ' priority', hi: a.status === 'returned' || late(a.due)})),
         ...d.asked.map(q => ({key: q.request, title: q.reason, why: `${q.from} is waiting for your decision.`, href: q.conclusion ? '/cases/conclusions/' + q.conclusion : q.incident ? '/incidents/' + q.incident : '/review?request=' + q.request, pill: 'asked'})),
-        ...d.triage.map(t => ({key: t.sha, title: t.title || (t.hidden ? 'Title hidden: sensitive item' : 'Untitled item'), why: 'Read for you. Check the first pass and sign it.', href: '/evidence/' + t.sha, pill: t.priority + ' priority', hi: t.priority === 'high'})),
+        ...d.triage.map(t => ({key: t.sha, title: t.title || (t.hidden ? 'Title hidden: sensitive item' : 'Untitled item'), why: 'Read for you. Check the first pass and sign it.', href: '/evidence/' + t.sha, pill: t.under ? 'under the conclusion' : t.priority + ' priority', hi: t.under || t.priority === 'high'})),
         ...d.groups.map(g => ({key: g.id, title: `${plural(g.posts, 'post')} that report one event`, why: 'One decision creates the incident.', href: '/discover?f=' + g.id, pill: 'group'})),
         ...d.findings.map(f => ({key: f.id, title: f.reason, why: `${f.label}. One signature records it.`, href: '/discover?f=' + f.id, pill: f.band})),
       ].slice(0, 4);

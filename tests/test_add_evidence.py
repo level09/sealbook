@@ -170,8 +170,17 @@ class IntakeTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(listed["case-r"]["origins"], ["device:scanner"])
         self.assertEqual(listed["case-rr"]["sources"], 0)
         self.assertEqual(listed["case-rr"]["description"], "Detentions in 2013")
+        self.assertEqual(listed["case-rr"]["kind"], "case")
+        async with ext.async_session_factory() as s:
+            await ensure_case(s, "case-a-demo", kind="demo")
+            await ensure_case(s, "case-a-fixture", kind="test")
+            await s.commit()
         switcher = await (await client.get("/api/monitor/investigations")).get_json()
-        self.assertEqual(switcher["items"], ["case-r", "case-rr"])
+        # Investigations first, then the Guide's demo cases, then test data.
+        self.assertEqual(
+            switcher["items"], ["case-r", "case-rr", "case-a-demo", "case-a-fixture"]
+        )
+        self.assertEqual(switcher["kinds"]["case-a-fixture"], "test")
         self.assertEqual(switcher["names"]["case-rr"], listed["case-rr"]["name"])
 
     async def test_intake_refuses_an_unknown_case_and_bad_fields(self):

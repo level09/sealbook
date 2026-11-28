@@ -11,7 +11,7 @@ from calendar import monthrange
 from datetime import date
 from itertools import combinations
 
-from sqlalchemy import Text, cast, func, select
+from sqlalchemy import Text, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -670,8 +670,12 @@ async def document_rows(db: AsyncSession, f: dict, limit=500) -> list[dict]:
 
 
 async def investigations(db: AsyncSession) -> list[str]:
-    """Case keys from the case table, the one list every switcher uses."""
-    return list((await db.execute(select(Case.slug).order_by(Case.slug))).scalars())
+    """Case keys from the case table, the one list every switcher uses:
+    investigations, then the Guide's demo cases, then test data."""
+    rank = case((Case.kind == "case", 0), (Case.kind == "demo", 1), else_=2)
+    return list(
+        (await db.execute(select(Case.slug).order_by(rank, Case.slug))).scalars()
+    )
 
 
 # --- tracks -------------------------------------------------------------------
