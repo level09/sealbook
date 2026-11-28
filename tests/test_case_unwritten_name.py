@@ -12,30 +12,25 @@ import asyncio
 import json
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from unittest import mock
 
 import stk.app  # noqa: F401  (registers the CLI before the seed module loads)
 import stk.extensions as ext
-from quart_security import hash_password
 from sqlalchemy import func, select
-from stk.user.models import Role, User
 
 from acceptance import eval_agents
 from sealbook.agents import gaps, read
 from sealbook.agents.models import AgentTask
-from sealbook.cases import conclusions
 from sealbook.collaboration.models import Assignment
 from sealbook.discovery.models import FindingKey
 from sealbook.ledger.contracts import Prop, Tier
-from sealbook.ledger.models import Statement, StatementTier
+from sealbook.ledger.models import Payload, Statement, StatementTier
 from sealbook.ledger.write import verify_db
 from sealbook.monitor import study
 from sealbook.monitor.seed_study import seed_study
-from sealbook.settings import Config
-from tests.test_case_studies import stood_in
-from tests.test_people import POSTGRES, _app
+from tests.test_case_studies import Seeding, stood_in
+from tests.test_people import POSTGRES
 
 CASE = (
     Path(__file__).parents[1] / "acceptance" / "cases" / "unwritten-name" / "case.json"
@@ -144,28 +139,8 @@ class UnwrittenNameTest(unittest.TestCase):
 @unittest.skipUnless(
     POSTGRES, "case seeding needs Postgres (set SQLALCHEMY_DATABASE_URI)"
 )
-class UnwrittenNameActsTest(unittest.IsolatedAsyncioTestCase):
-    """A throwaway database with an owner, no embedding and no model routes."""
-
-    def setUp(self):
-        self.enterContext(mock.patch.object(Config, "EMBEDDING_MODEL", None))
-        self.enterContext(mock.patch.object(Config, "RUN_MODELS", {}))
-        self.app = _app(self)
-
-    async def asyncSetUp(self):
-        async with ext.async_session_factory() as s, s.begin():
-            owner = User(
-                email="owner@example.com",
-                name="owner",
-                password=hash_password("TestPassword123!", app=self.app),
-                active=True,
-                confirmed_at=datetime.now(),
-            )
-            owner.roles.append(Role(name="admin"))
-            s.add(owner)
-
-    async def asyncTearDown(self):
-        await ext.engine.dispose()
+class UnwrittenNameActsTest(Seeding):
+    """The case seeded in acts on a throwaway database."""
 
     async def test_until_april_the_question_has_found_nothing_new(self):
         async with ext.async_session_factory() as s:
@@ -190,6 +165,7 @@ class UnwrittenNameActsTest(unittest.IsolatedAsyncioTestCase):
         # June logs that name him again.
         self.assertEqual([c["matches"] for c in out["question checks"]], [5, 0, 2])
         self.assertEqual(out["gaps proposals"], 2)
+        self.assertNotIn("contradictions proposals", out)
         self.assertEqual(
             out["discovery"],
             {
@@ -228,10 +204,41 @@ class UnwrittenNameActsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(incidents, 1)
             done = list(await s.scalars(select(Assignment.status)))
             self.assertEqual(done, ["done", "done"])
-            got = await conclusions.listing(s, inv)
-            self.assertEqual(got["status"]["status"], "concluded")
-            [c] = got["conclusions"]
-            self.assertTrue(c["stands"], c["broken"])
+            self.assertEqual(len((await self.concluded(s, inv))["rests_on"]), 4)
+            # Every sheet cell, quote, box and OCR quote held: the one rejection
+            # is the shared presence the analyst declines in the discovery act.
+            self.assertEqual((await self.tiers(s)).get(Tier.REJECTED), 1)
+            found = await self.run_of(s, "gaps", inv)
+            # The driver's 73 days off the logs and the open silence since Dana
+            # was last seen (the finder's window starts on the last record).
+            self.assertEqual(
+                sorted(
+                    (tuple(i["window"]) for i in found["items"]),
+                    key=lambda w: w[1] or "",
+                ),
+                [("2026-03-14", None), ("2026-03-14", "2026-05-26")],
+                found["items"],
+            )
+            # The scanned statement is read through OCR, and the claims quote it.
+            spec = json.loads(CASE.read_text())
+            scan = await self.blob_of(s, inv, spec["sources"]["supervisor"]["title"])
+            self.assertTrue(
+                await s.scalar(
+                    select(Statement.id)
+                    .join(Payload, Payload.commitment == Statement.commitment)
+                    .where(
+                        Statement.prop == Prop.DERIVED_FROM,
+                        Payload.value["blob"].astext == scan,
+                    )
+                )
+            )
+            case = await read.case(s, inv)
+            self.assertEqual(
+                {p.name_en for p in case.places.values()},
+                {"Wenmere", "Wenmere coach station and depot", "Holt Cross depot"},
+            )
+            # case.json marks them invented, so maps draw a schematic.
+            self.assertTrue(all(p.fictional for p in case.places.values()))
 
 
 if __name__ == "__main__":

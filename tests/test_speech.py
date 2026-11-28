@@ -270,7 +270,11 @@ class SpeechTest(unittest.IsolatedAsyncioTestCase):
                 },
             )
 
-        os.environ.setdefault("ROUTE_LOCAL_BASE_URL", "http://local.test/v1")
+        self.enterContext(
+            mock.patch.dict(
+                os.environ, {"ROUTE_LOCAL_BASE_URL": "http://local.test/v1"}
+            )
+        )
         await work_once(self.Session, ["extract"], httpx2.MockTransport(reply))
         async with self.Session() as s:
             [extract] = (
