@@ -162,7 +162,9 @@ def _open(investigation: str | None):
         .join(Payload, Payload.commitment == Statement.commitment)
         .where(
             StatementTier.tier == Tier.UNCONFIRMED,
-            Statement.prop.not_in(HIDDEN | ASSESSED_PROPS | {Prop.FINDING}),
+            Statement.prop.not_in(
+                HIDDEN | data.UNDECIDED | ASSESSED_PROPS | {Prop.FINDING}
+            ),
             ~(
                 (Statement.prop == Prop.RELATION)
                 & (Payload.value["kind"].astext == "same_event")

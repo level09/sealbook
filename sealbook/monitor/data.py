@@ -79,6 +79,10 @@ META = {
     Prop.REVIEW_COMMENT,
     Prop.FINGERPRINT,
 }
+# What a run records as it reads, such as a transcript derived from its video: kept
+# as provenance, never a decision, so never in a review list. 184 of them filled
+# Review's open list on production (2026-11-28).
+UNDECIDED = {Prop.DERIVED_FROM}
 
 
 def blob_text(blob: Blob) -> str | None:
@@ -1057,7 +1061,7 @@ async def queue_cards(db: AsyncSession, f: dict, limit=200) -> list[dict]:
         .add_columns(used)
         .where(
             StatementTier.tier == Tier.UNCONFIRMED,
-            Statement.prop.not_in(META),
+            Statement.prop.not_in(META | UNDECIDED),
             mfilter.statement_clause(f),
         )
         .order_by(used.desc(), Statement.recorded_at)
