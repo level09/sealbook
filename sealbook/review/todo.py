@@ -5,6 +5,7 @@ from sqlalchemy import Text, and_, func, or_, select, true
 from sqlalchemy.orm import aliased
 
 from sealbook import method
+from sealbook.cases import conclusions
 from sealbook.collaboration.models import Assignment
 from sealbook.discovery.evidence import granted
 from sealbook.discovery.service import available
@@ -167,7 +168,8 @@ async def assigned(db, user, investigation: str | None) -> list[dict]:
 
 
 async def triage(db, investigation: str | None) -> list[dict]:
-    """Items whose first pass waits, high priority first."""
+    """Items whose first pass waits: first those a standing conclusion of the case
+    rests on, since signing it did not check them, then high priority."""
     title = aliased(Statement)
     title_value = aliased(Payload)
     rows = (
@@ -192,6 +194,7 @@ async def triage(db, investigation: str | None) -> list[dict]:
         )
     ).all()
     about = await _about(db, {subject.removeprefix("blob:") for subject, _, _ in rows})
+    rests = await conclusions.under(db, investigation) if investigation else set()
     seen, out = set(), []
     for subject, v, t in rows:
         if subject in seen or v is None:
@@ -207,9 +210,10 @@ async def triage(db, investigation: str | None) -> list[dict]:
                 "hidden": bool(t) and sensitive and not granted(sha),
                 "triage": method.words(Prop.TRIAGE, v),
                 "priority": method.priority(v["content"], v["reliability"]),
+                "under": sha in rests,
             }
         )
-    out.sort(key=lambda r: r["priority"] != "high")
+    out.sort(key=lambda r: (not r["under"], r["priority"] != "high"))
     return out[:LIMIT]
 
 
