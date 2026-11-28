@@ -12,6 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 from sealbook.settings import Config
+from tests.test_case_studies import Seeding
+from tests.test_people import POSTGRES
 
 HERE = Path(__file__).resolve().parent.parent / "acceptance" / "cases" / "old-footage"
 CASE = json.loads((HERE / "case.json").read_text(encoding="utf-8"))
@@ -175,40 +177,9 @@ class OldFootageActsTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
 @unittest.skipUnless(all(f.exists() for f in FILES), "needs the case's video files")
-class SeedOldFootageTest(unittest.IsolatedAsyncioTestCase):
+@unittest.skipUnless(POSTGRES, "case seeding needs Postgres")
+class SeedOldFootageTest(Seeding):
     """The acts seeded from recordings on a throwaway database. No network."""
-
-    def setUp(self):
-        from tests.test_people import POSTGRES, _app
-
-        if not POSTGRES:
-            self.skipTest("case seeding needs Postgres")
-        self.enterContext(mock.patch.object(Config, "EMBEDDING_MODEL", None))
-        self.enterContext(mock.patch.object(Config, "RUN_MODELS", {}))
-        self.app = _app(self)
-
-    async def asyncSetUp(self):
-        from datetime import datetime
-
-        import stk.extensions as ext
-        from quart_security import hash_password
-        from stk.user.models import Role, User
-
-        async with ext.async_session_factory() as s, s.begin():
-            owner = User(
-                email="owner@example.com",
-                name="owner",
-                password=hash_password("TestPassword123!", app=self.app),
-                active=True,
-                confirmed_at=datetime.now(),
-            )
-            owner.roles.append(Role(name="admin"))
-            s.add(owner)
-
-    async def asyncTearDown(self):
-        import stk.extensions as ext
-
-        await ext.engine.dispose()
 
     async def seed(self, until=None):
         import stk.extensions as ext
@@ -241,16 +212,24 @@ class SeedOldFootageTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_whole_case(self):
         import stk.extensions as ext
-        from sqlalchemy import select
+        from sqlalchemy import func, select
 
-        from sealbook.cases import conclusions
         from sealbook.discovery.evidence import copy_reason
         from sealbook.ledger.contracts import Prop, Tier
-        from sealbook.ledger.models import Payload, Statement, StatementTier
+        from sealbook.ledger.models import (
+            Acquisition,
+            Payload,
+            Statement,
+            StatementTier,
+        )
         from sealbook.ledger.write import verify_db
+        from sealbook.places.models import Place
 
         out = await self.seed()
         self.assertEqual((out["sources"], out["claims"]), (36, 16))
+        self.assertEqual(
+            [k for k in out if k.endswith("proposals")], ["match proposals"]
+        )
         # Every proposal is a strong one inside the planted family, and a person
         # confirmed each; nothing was proposed between clips of other footage.
         self.assertEqual(out["match proposals"], 29)
@@ -315,8 +294,24 @@ class SeedOldFootageTest(unittest.IsolatedAsyncioTestCase):
             family = {"original", *(c["file"] for c in CASE["truth"]["copies"])}
             self.assertEqual(family - tied, {"copy_short_muted"})
             self.assertEqual(tied - family, set())
-            got = await conclusions.listing(s, CASE["investigation"])
-            self.assertEqual(got["status"]["status"], "concluded")
+            inv = CASE["investigation"]
+            self.assertNotIn(Tier.REJECTED, await self.tiers(s))
+            # 36 clips and the 16 posts that came with a caption.
+            self.assertEqual(
+                await s.scalar(
+                    select(func.count()).where(
+                        Acquisition.context["investigation"].astext == inv
+                    )
+                ),
+                52,
+            )
+            # Lindmark has no coordinates, so nothing is placed.
+            self.assertFalse(
+                await s.scalar(select(Place.id).where(Place.name_en == "Lindmark"))
+            )
+            captions = await self.tiers(s, Prop.REPORTS)
+            self.assertEqual(captions, {Tier.UNCONFIRMED: 14, Tier.ACCEPTED: 2})
+            await self.concluded(s, inv)
 
 
 if __name__ == "__main__":
