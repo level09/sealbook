@@ -36,6 +36,7 @@ from sealbook.monitor.seed import Seeder
 from sealbook.packages import service as packages
 from sealbook.packages.models import Brief, Sentence
 from sealbook.people.data import erase
+from sealbook.review import todo
 from sealbook.runs.worker import process
 from sealbook.settings import Config
 from tests.passkey import SoftPasskey
@@ -522,6 +523,37 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         [item] = detail["items"]
         self.assertEqual((item["kind"], item["state"]), ("link", "stands"))
         self.assertEqual([v["id"] for v in detail["versions"]], [c["id"]])
+
+    async def test_todo_puts_open_first_passes_under_the_conclusion_first(self):
+        async with ext.async_session_factory() as s:
+            seed = Seeder(s)
+            seed.blobs, seed.texts = self.seed.blobs, self.seed.texts
+            run = await seed.run(
+                await seed.principal("Synthetic assessor"), "assess", list(TEXTS)
+            )
+            for doc, content in (("surveyors", "incident"), ("vendors", "document")):
+                value = {"content": content, "reliability": "strong_evidence"}
+                await seed.say(
+                    run,
+                    doc,
+                    f"blob:{self.seed.blobs[doc]}",
+                    Prop.TRIAGE,
+                    value | {"why": "", "text": "born", "lang": "en"},
+                    "born",
+                )
+            await seed.done(run, 2)
+            await s.commit()
+        await self.write(rests_on=[str(self.claims[("vendors", Prop.NAME)].id)])
+        async with self.app.test_request_context("/"):
+            async with ext.async_session_factory() as s:
+                rows = await todo.triage(s, CASE)
+        self.assertEqual(
+            [(r["sha"], r["under"], r["priority"]) for r in rows],
+            [
+                (self.seed.blobs["vendors"], True, "low"),
+                (self.seed.blobs["surveyors"], False, "high"),
+            ],
+        )
 
     # --- the drafter -------------------------------------------------------------
 

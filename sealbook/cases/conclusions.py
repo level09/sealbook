@@ -395,9 +395,32 @@ async def cited(db, ids: list[str], said: bool = False) -> dict[str, str]:
 
 
 async def hidden(db, ids: list[str]) -> list[dict]:
-    """Sensitive sources behind the cited statements (and the claims a link or a
-    finding was built on) that this session has not revealed. A conclusion is masked
-    by its citations, like a brief line: shown only once they are revealed."""
+    """Sensitive sources behind the cited statements that this session has not
+    revealed. A conclusion is masked by its citations, like a brief line: shown only
+    once they are revealed."""
+    shas = await sources(db, ids)
+    ctx = await data.Context.load(db, blobs=shas)
+    return [
+        {"sha256": sha, "title": ctx.doc(sha)["title"]}
+        for sha in sorted(shas)
+        if ctx.doc(sha)["sensitive"] and not evidence.granted(sha)
+    ]
+
+
+async def under(db, slug: str) -> set[str]:
+    """The files the case's standing conclusions rest on."""
+    ids = [
+        i
+        for c in (_shape(*r) for r in await _rows(db, slug))
+        if c["state"] == "standing"
+        for i in c["rests_on"]
+    ]
+    return await sources(db, ids) if ids else set()
+
+
+async def sources(db, ids: list[str]) -> set[str]:
+    """The acquired files behind the cited statements, and behind the claims a link
+    or a finding was built on."""
     uids = [uuid.UUID(i) for i in ids]
     rows = (
         await db.execute(
@@ -416,7 +439,7 @@ async def hidden(db, ids: list[str]) -> list[dict]:
                     more.add(uuid.UUID(str(r).removeprefix("statement:")))
                 except ValueError:
                     continue
-    shas = (
+    return (
         set(
             await db.scalars(
                 select(mfilter.source(mfilter.statement_blob())).where(
@@ -427,12 +450,6 @@ async def hidden(db, ids: list[str]) -> list[dict]:
         )
         | other
     )
-    ctx = await data.Context.load(db, blobs=shas)
-    return [
-        {"sha256": sha, "title": ctx.doc(sha)["title"]}
-        for sha in sorted(shas)
-        if ctx.doc(sha)["sensitive"] and not evidence.granted(sha)
-    ]
 
 
 # --- reading ---------------------------------------------------------------------
