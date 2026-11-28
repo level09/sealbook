@@ -14,14 +14,14 @@ import time
 
 from sealbook.agents import brief, read, standing, tasks
 from sealbook.discovery.evidence import granted
-from sealbook.ledger.contracts import Tier
+from sealbook.ledger.contracts import Prop, Tier
 from sealbook.ledger.models import Blob, Run
 from sealbook.people import data as people
 from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-1"
+VERSION = "ask-2"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -35,15 +35,32 @@ KEEP = 5
 # Standing questions' screen keeps nearly everything (223 of 254 claims on a local
 # case, 2026-11-25), and a fast model handed that much answered nothing.
 SCREEN = (
-    "Screen these claims for a question an analyst asked about the case. Return "
-    "the handles of claims that bear on it: about the people, places, dates or "
-    "events it asks about, or claims an answer would cite. Leave out claims that "
-    "bear on nothing in the question. When unsure, keep it. Use only the "
-    "supplied handles. " + read.DATA_ONLY
+    "Screen these claims for a question an analyst asked about the case. Put in "
+    "answers the handles of claims an answer would cite: they state something the "
+    "question asks about. Put in context the handles of claims about the same "
+    "people, places, dates or events that could help weigh those. Leave out "
+    "claims that bear on nothing in the question. Use only the supplied "
+    "handles. " + read.DATA_ONLY
 )
+# Two lists, so the answer call reads every claim that answers before context:
+# with one list the screen kept 403 of 428 claims and the cap cut at random.
+SCREEN_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["answers", "context"],
+    "properties": {
+        "answers": {"type": "array", "items": {"type": "string"}},
+        "context": {"type": "array", "items": {"type": "string"}},
+    },
+}
 ANSWER = (
     "Answer the analyst's question from these claims only. Each claim names whom "
-    "it is about. Write two to six short plain sentences, and cite in claims "
+    "it is about. Claims with the same about are one person: a reviewer accepted "
+    "the records that name them differently, listed in people, as one person, so "
+    "say so when the question turns on it. A question may name that person by "
+    "any of those names. Claims with a different about are different people, even "
+    "when the names look alike. When the question's name could mean more than one "
+    "of them, answer for each and say which records name whom. Write two to six short plain sentences, and cite in claims "
     "every handle a sentence rests on. Say what the sources say, not what is "
     "true: 'Two sources place Dale Corrin at the Crown and Anchor on 14 March.' "
     "Where claims disagree, say so and cite both sides. Answer every part you "
@@ -51,6 +68,10 @@ ANSWER = (
     "claims you checked. Return no sentences only when no claim bears on the "
     "question at all. Do not add names, dates or places that no cited claim "
     "gives. Never put handles in text. " + read.DATA_ONLY
+)
+AGAIN = (
+    "These claims were kept because they bear on the question. Say what they do "
+    "and do not answer, citing the closest claims you checked."
 )
 SCHEMA = {
     "type": "object",
@@ -126,13 +147,11 @@ async def ask(c) -> str:
             "The person who asked no longer has access to this case."
         )
     case = await read.case(c.s, investigation)
-    c.run.prompt_hash = read.prompt_hash(
-        VERSION, SCREEN, ANSWER, standing.SCREEN_SCHEMA, SCHEMA
-    )
+    c.run.prompt_hash = read.prompt_hash(VERSION, SCREEN, ANSWER, SCREEN_SCHEMA, SCHEMA)
     if c.run.model_requested == read.FIXED:
         c.run.inputs = {**c.run.inputs, "demo": read.note("an answer")}
     h = read.Handles()
-    raw, kept, dropped = [], [], {}
+    raw, direct, context, dropped = [], [], [], {}
     cost = {"seconds": 0.0, "prompt_tokens": 0, "completion_tokens": 0}
     unread = 0
 
@@ -145,6 +164,13 @@ async def ask(c) -> str:
                 | ({"about": names[x.person]} if names.get(x.person) else {})
                 for x in claims
             ],
+            # A person a reviewer joined across spellings: the join is the finding.
+            "people": [
+                {"about": names[p], "records_name_them": known[p]}
+                for p in dict.fromkeys(x.person for x in claims)
+                if len(known.get(p, [])) > 1
+                and len(case.groups.get(p.removeprefix("person:"), ())) > 1
+            ],
         }
         got = await read.ask(c, name, system, p, schema, fixed, check, reasoning)
         raw.append(got["raw"])
@@ -155,6 +181,11 @@ async def ask(c) -> str:
         return got["answer"]
 
     names = {p: case.name(p) for p in {x.person for x in case.claims if x.person}}
+    known = {}
+    for x in case.claims:
+        if x.person and x.prop == Prop.NAME:
+            known.setdefault(x.person, []).append(x.text)
+    known = {p: list(dict.fromkeys(v)) for p, v in known.items()}
     for part in standing.screen_parts(case.claims):
         if time.monotonic() - started > standing.BUDGET_SECONDS / 2:
             unread += len(part)
@@ -164,22 +195,32 @@ async def ask(c) -> str:
             "ask_screen",
             SCREEN,
             part,
-            standing.SCREEN_SCHEMA,
-            lambda p: {"maybe": [x["h"] for x in p["claims"]]},
-            lambda a, ok=allowed: {"unknown": len(set(a["maybe"]) - ok)},
+            SCREEN_SCHEMA,
+            lambda p: {"answers": [x["h"] for x in p["claims"]], "context": []},
+            lambda a, ok=allowed: {
+                "unknown": len(set(a["answers"] + a["context"]) - ok)
+            },
         )
         if got:
-            kept += [x for x in part if h("c", x.id) in got["maybe"]]
+            answers = set(got["answers"])
+            direct += [x for x in part if h("c", x.id) in answers]
+            context += [
+                x for x in part if h("c", x.id) in set(got["context"]) - answers
+            ]
     await read.log_read(
         c, f"investigation:{investigation}", [x.id for x in case.claims]
     )
+    kept = direct + context
     over = max(0, len(kept) - ANSWER_CAP)
     kept = kept[:ANSWER_CAP]
     sentences = []
-    if kept:
+    # The fast model sometimes returns nothing over claims the screen kept: "who is
+    # the main suspect" did in 1 of 2 runs (case-four-names, 2026-11-28). One more
+    # call says they bear on it.
+    for system in (ANSWER, ANSWER + " " + AGAIN) if kept else ():
         got = await call(
             "ask_answer",
-            ANSWER,
+            system,
             kept,
             SCHEMA,
             fixed_answer,
@@ -189,6 +230,8 @@ async def ask(c) -> str:
         sentences, counts = validate(got, kept, h, case.claims)
         for k, n in counts.items():
             dropped[k] = dropped.get(k, 0) + n
+        if sentences or got is None or got.get("sentences"):
+            break
     reason = None
     if not sentences:
         reason = (
@@ -207,6 +250,7 @@ async def ask(c) -> str:
             "sentences": sentences,
             "screened": len(case.claims) - unread,
             "kept": len(kept),
+            "direct": len(direct),
             "unread": unread,
             "over": over,
             "dropped": dropped,

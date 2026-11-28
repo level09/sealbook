@@ -615,7 +615,22 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
             client, "/api/agents/ask", ask_ | {"question": "And Bel?"}
         )
         self.assertEqual((code, got["reason"]), (409, "busy"))
-        await process(ext.async_session_factory, rid)
+        sent = []
+        real = read.ask
+
+        async def spy(c, name, system, payload, *rest):
+            sent.append((name, payload))
+            return await real(c, name, system, payload, *rest)
+
+        with mock.patch.object(read, "ask", spy):
+            await process(ext.async_session_factory, rid)
+        # The answer is told whom a reviewer joined across spellings; the open
+        # surveyor link joins no one yet, so that person is not listed.
+        [people] = [p["people"] for n, p in sent if n == "ask_answer"]
+        self.assertEqual(
+            [sorted(p["records_name_them"]) for p in people],
+            [["A. Example", "Ari Example"]],
+        )
         async with ext.async_session_factory() as s:
             run = await s.get(Run, rid)
             self.assertEqual(run.status, "done", run.error)

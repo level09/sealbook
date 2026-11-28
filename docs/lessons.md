@@ -1036,3 +1036,9 @@ covers in the text it was read from (`span_blob`).
   said 235 were not read in time (production, 2026-11-25). Packing people into calls of
   12 read all 428 in 38 calls and 41 s. Raising the answer cap from 200 to 500 to fit
   the 403 the screen kept made a broad question come back empty (2026-11-28).
+- The case question agent saw each claim's `about` but not that an accepted join put
+  several spellings under it, so on case-four-names it said no claim decided whether
+  the supplier was the consultant and called Velmora against Torvane a disagreement
+  (Torvane is the surveyor, another man). Listing each joined person's spellings fixed
+  both; it then returned no sentences for "where was Adrian Kassar born" until told to
+  answer for each person a name could mean (2026-11-28).
