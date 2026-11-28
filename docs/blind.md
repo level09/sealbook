@@ -43,6 +43,23 @@ names to collect under, marked papers on him) and the answer leans moderately ye
 while naming the written authority the defence produced. The jury may have acquitted
 on a point of law; it is not tuned for.
 
+## Sealed run (2026-11-29, ask-6, run once)
+
+| Sealed | Verdict | Sealbook leans | |
+| --- | --- | --- | --- |
+| t18981024-680 | guilty (murder) | guilty | hit |
+| t19031116-31 | guilty (forgery) | guilty | hit |
+| t19090622-12 | not guilty (forgery) | guilty | miss |
+| t19120423-68 | not guilty (fraud) | guilty | miss |
+
+**2 of 4, the same as always saying yes.** On cases it was not tuned on, Sealbook
+reasons well about who did what and still leans guilty on every case. All three
+acquittals it misses (one development, two sealed) are fraud or forgery: juries
+there ask whether each element of the charge is proven (intent to defraud, a false
+statement of a present fact, reliance), and Sealbook weighs only whether the accused
+did the act. The four sealed trials are now seen; the next round needs a fresh
+sealed set, and more acquittals in both sets.
+
 ## Lessons
 
 1. **People named by role.** Witnesses say "the prisoner", "him", "Frank"; nothing tied
@@ -72,3 +89,5 @@ on a point of law; it is not tuned for.
    extraction never keeps: who struck first, a drunk prosecutor, a witness's sight
    line. The wider extraction rule of lesson 4 is set aside
    (`instance/blind/extract-acts.patch`) while passages carry it.
+8. **Weigh the elements, not only the act.** (Open.) A leaning on "did he do it"
+   convicts every fraud where the act is admitted and the intent is not proven.
