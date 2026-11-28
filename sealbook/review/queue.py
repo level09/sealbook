@@ -173,8 +173,7 @@ def _open(investigation: str | None):
 
 
 async def open_count(db, investigation: str | None) -> int:
-    """How many claims are open, up to LIMIT. Unsorted: the order by last use costs
-    a scan of every access record per claim (1.8 s of To do's 2 s, 2026-11-28)."""
+    """How many claims are open, up to LIMIT."""
     q = select(func.count()).select_from(_open(investigation).limit(LIMIT).subquery())
     return await db.scalar(q)
 
@@ -186,8 +185,7 @@ async def ids(db, user, box: str, investigation: str | None) -> list[uuid.UUID]:
         raise ValueError(f"box is one of {', '.join(BOXES)}")
     pending = StatementTier.tier.in_(PENDING)
     if box == "open":
-        used = data._used()
-        q = _open(investigation).order_by(used.is_(None), Statement.recorded_at)
+        q = _open(investigation).order_by(data._used().desc(), Statement.recorded_at)
         return list(await db.scalars(q.limit(LIMIT)))
     target = Statement.__table__.alias("target")
     req = (
