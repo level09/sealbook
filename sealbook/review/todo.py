@@ -222,7 +222,7 @@ async def todo(db, user, investigation: str | None) -> dict:
             found.append(f)
             shown |= {f["id"], *(g["id"] for g in f["also"])}
     groups = await events.groups(db, user, investigation)
-    claims = len(await queue.ids(db, user, "open", investigation))
+    claims = await queue.open_count(db, investigation)
     mine = await asked(db, user, investigation)
     work = await assigned(db, user, investigation)
     read = await triage(db, investigation)
