@@ -928,7 +928,9 @@ async def decide(s, reviewer, senior, plan: dict) -> None:
 
 async def seed_case(s, session, case_id, case, ctx) -> dict:
     s.case = case_id
-    await ensure_case(session, case_id, name=case["name"], description=case["title"])
+    await ensure_case(
+        session, case_id, name=case["name"], description=case["title"], kind="demo"
+    )
     owner, analysts, senior, reviewer, extractor, importer = ctx
     mine = [owner, *analysts]
     principals = [await principal_of(session, u) for u in mine]

@@ -627,11 +627,11 @@ async def seed_full(session, app) -> dict:
         raise click.ClickException(f"{CASE} is already seeded")
     s = Seeder(session)
     s.case = CASE
-    for slug, name in (
-        (CASE, "Branch 999 and Jdeideh"),
-        (EVAL, "Search evaluation set"),
+    for slug, name, kind in (
+        (CASE, "Branch 999 and Jdeideh", "demo"),
+        (EVAL, "Search evaluation set", "test"),
     ):
-        await ensure_case(session, slug, name=name)
+        await ensure_case(session, slug, name=name, kind=kind)
     owner, colleague, third = await users(session, app)
     senior = await s.analyst("senior-analyst", CASE)
     extractor = await system_agent(session, "extractor")
