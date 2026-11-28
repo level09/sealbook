@@ -27,7 +27,7 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-4"
+VERSION = "ask-5"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -120,8 +120,13 @@ def validate(answer, claims, h, case_claims) -> tuple[list, dict]:
         if any(i not in allowed for i in ids):
             dropped["unknown"] += 1
             continue
-        said = item["text"].strip()
-        if not said or brief.HANDLE.search(said) or re.search(r"[–—]", said):
+        # A dash quoted from a source becomes a comma, the house style; dropping
+        # the sentence lost every answer about dash-heavy testimony (blind trials).
+        said = re.sub(r"\s*[–—]\s*", ", ", item["text"]).strip(" ,")
+        # Handles listed in brackets repeat what claims holds: "... (c1, c4)." A
+        # handle left inside the prose still drops the sentence.
+        said = re.sub(r"\s*\(\s*[a-z]\d+(?:\s*[,;]\s*[a-z]\d+)*\s*\)", "", said)
+        if not said or brief.HANDLE.search(said):
             dropped["text"] += 1
             continue
         if read.leaks(said, set(ids), case_claims):
