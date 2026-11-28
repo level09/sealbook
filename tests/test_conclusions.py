@@ -979,6 +979,11 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn(words, item["text"])
         self.assertIn("41 of 52", item["why"])
         self.assertEqual(item["accepted_by"], "clerk")
+        # Ask reads the match as a claim it can cite, with the other file by title.
+        async with ext.async_session_factory() as s:
+            [copy] = [c for c in (await ask._case(s, CASE)).claims if c.id == match.id]
+        self.assertEqual(copy.prop, "same_media_as")
+        self.assertIn("Weather video", copy.text)
 
         await self.write(
             client,

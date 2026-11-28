@@ -12,16 +12,22 @@ from __future__ import annotations
 import re
 import time
 
+from sqlalchemy import select
+
 from sealbook.agents import brief, read, standing, tasks
-from sealbook.discovery.evidence import granted
+from sealbook.discovery.evidence import copy_reason, granted
+from sealbook.discovery.service import available
+from sealbook.ledger import write
 from sealbook.ledger.contracts import Prop, Tier
-from sealbook.ledger.models import Blob, Run
+from sealbook.ledger.models import Blob, Payload, Run, Statement, StatementTier
+from sealbook.monitor import data as mdata
+from sealbook.monitor import filter as mfilter
 from sealbook.people import data as people
 from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-2"
+VERSION = "ask-3"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -146,8 +152,10 @@ async def ask(c) -> str:
         raise tasks.AccessLost(
             "The person who asked no longer has access to this case."
         )
-    case = await read.case(c.s, investigation)
-    c.run.prompt_hash = read.prompt_hash(VERSION, SCREEN, ANSWER, SCREEN_SCHEMA, SCHEMA)
+    case = await _case(c.s, investigation)
+    c.run.prompt_hash = read.prompt_hash(
+        VERSION, SCREEN, ANSWER, AGAIN, SCREEN_SCHEMA, SCHEMA
+    )
     if c.run.model_requested == read.FIXED:
         c.run.inputs = {**c.run.inputs, "demo": read.note("an answer")}
     h = read.Handles()
@@ -267,6 +275,58 @@ async def runs(db, investigation: str, user_id: int) -> list[Run]:
     )
 
 
+async def _case(db, investigation: str) -> read.Case:
+    """The case as the agents read it, with its copy matches as claims too: a clip
+    found to be the same footage as another file is often what a question turns on,
+    and no claim of a person says it (case-old-footage, 2026-11-28)."""
+    case = await read.case(db, investigation)
+    other = Payload.value["blob"].astext
+    rows = (
+        await db.execute(
+            select(Statement, StatementTier.tier, Payload.value)
+            .join(StatementTier, StatementTier.statement_id == Statement.id)
+            .join(Payload, Payload.commitment == Statement.commitment)
+            .where(
+                Statement.prop == Prop.MEDIA_MATCH,
+                StatementTier.tier != Tier.REJECTED,
+                write.current_clause(),
+                mfilter.statement_clause(
+                    {"investigation": investigation, "time": None}
+                ),
+                available(mfilter.statement_blob()),
+                available(other),
+            )
+            .order_by(Statement.recorded_at, Statement.id)
+        )
+    ).all()
+    shas = {st.subject.removeprefix("blob:") for st, *_ in rows} | {
+        v["blob"] for _, _, v in rows
+    }
+    ctx = await mdata.Context.load(db, blobs=shas - set(case.docs))
+    for sha in shas - set(case.docs):
+        case.docs[sha] = ctx.doc(sha) | {"mime": ""}
+    for st, tier, v in rows:
+        here, there = st.subject.removeprefix("blob:"), v["blob"]
+        kind, why, strength = copy_reason(v)
+        case.claims.append(
+            read.Claim(
+                id=st.id,
+                subject=st.subject,
+                person=None,
+                prop="same_media_as",
+                text=f"{case.docs[there]['title']} ({kind.lower()}, {strength}: {why})",
+                lo=None,
+                hi=None,
+                source=here,
+                span_blob=None,
+                span=None,
+                tier=tier,
+                sensitive=case.docs[here]["sensitive"] or case.docs[there]["sensitive"],
+            )
+        )
+    return case
+
+
 async def queue(db, investigation: str, user_id: int, question: str, model: str) -> Run:
     return await read.new_run(
         db,
@@ -301,7 +361,7 @@ async def show(db, user, investigation: str) -> dict:
         if run.status != "done" or not run.output_hash:
             continue
         out = read.read_output(await db.get(Blob, run.output_hash))
-        case = case or await read.case(db, investigation)
+        case = case or await _case(db, investigation)
         by_id = {str(x.id): x for x in case.claims}
         shown = []
         for s in out["sentences"]:
