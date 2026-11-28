@@ -37,6 +37,7 @@ from sealbook.ledger.models import (
 )
 from sealbook.ledger.write import append, record_acquisition, subject_head
 from sealbook.monitor import data
+from sealbook.review import queue
 from sealbook.review.queue import compare
 from sealbook.settings import Config
 from tests.passkey import SoftPasskey
@@ -1026,6 +1027,39 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(
                 any(event.drop_reason == "human_reject" for event in events)
             )
+
+    async def test_derivation_links_are_provenance_not_review_items(self):
+        claim = await self.propose(f"person:{uuid.uuid4()}", "محمد")
+        async with ext.async_session_factory() as s, s.begin():
+            run = Run(
+                principal_id=self.agent.id,
+                tool="transcribe",
+                inputs={"blobs": [self.sha]},
+                pubkey=self.key.public_key().public_bytes(
+                    Encoding.Raw, PublicFormat.Raw
+                ),
+            )
+            s.add(run)
+            await s.flush()
+            await append(
+                s,
+                StatementIn(
+                    subject=f"blob:{'0' * 64}",
+                    prop=Prop.DERIVED_FROM,
+                    value={"blob": self.sha},
+                    author_id=self.agent.id,
+                    run_id=run.id,
+                ),
+                sign=lambda h: {
+                    "kind": "ed25519",
+                    "sig": self.key.sign(h.encode()).hex(),
+                },
+            )
+        client = await self.client()
+        self.assertEqual((await self.queue(client))[0], [str(claim.id)])
+        async with ext.async_session_factory() as s:
+            user = await s.scalar(select(User))
+            self.assertEqual(await queue.ids(s, user, "open", None), [claim.id])
 
     async def test_16_statements_in_use_jump_the_queue(self):
         untouched = await self.propose(f"person:{uuid.uuid4()}", "محمد")
