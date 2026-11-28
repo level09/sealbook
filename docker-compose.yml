@@ -19,6 +19,9 @@ services:
     container_name: postgres
     restart: unless-stopped
     build: ./postgres
+    # JIT compiled the case pages' short queries for 3.3 s each (EXPLAIN on
+    # production, 2026-11-28); the queries ran in 60 ms. The app runs short queries.
+    command: ["postgres", "-c", "jit=off"]
     volumes:
       - 'postgres-data:/var/lib/postgresql/data'
       - './postgres/init-db.sh:/docker-entrypoint-initdb.d/10-stk.sh:ro'

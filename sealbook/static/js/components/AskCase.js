@@ -51,13 +51,13 @@ export const AskCase = {
       <p class="ov-muted">An agent reads every claim in the case and answers in a few sentences, each with its sources. Check them; nothing here is accepted.</p>
     </header>
     <form class="ask-form" @submit.prevent="send">
-      <v-text-field v-model="question" label="Your question" placeholder="Where was Kassar held in 2013?" density="comfortable" hide-details="auto" maxlength="500" :disabled="busy"></v-text-field>
+      <v-text-field v-model="question" label="Your question" placeholder="Who appears in more than one source under different names?" density="comfortable" hide-details="auto" maxlength="500" :disabled="busy"></v-text-field>
       <v-btn type="submit" color="agent" variant="flat" prepend-icon="ti ti-sparkles" :disabled="!ready" :loading="busy">Ask</v-btn>
     </form>
     <p v-if="note" class="ov-muted mt-2" role="status">{{ note }}</p>
     <article v-for="q in items" :key="q.id" class="ask-q">
       <div class="ask-head"><span class="ask-question" dir="auto">{{ q.question }}</span><span class="ov-muted text-body-small">{{ when(q.at) }}</span></div>
-      <p v-if="q.status === 'queued' || q.status === 'running'" class="ov-muted" role="status">Reading the case to answer.</p>
+      <p v-if="q.status === 'queued' || q.status === 'running'" class="ov-muted" role="status"><v-progress-circular indeterminate size="14" width="2" color="agent" class="me-2"></v-progress-circular>Reading every claim in the case to answer. This takes about a minute; you can leave the page and come back.</p>
       <p v-else-if="q.status === 'failed'" class="ov-muted">The answer could not be finished. Ask again.</p>
       <template v-else>
         <p v-if="q.sentences.length && q.sentences.every(s => !s.text)" class="ov-muted"><i class="ti ti-lock" aria-hidden="true"></i> The answer has {{ q.sentences.length }} sentence{{ q.sentences.length > 1 ? 's' : '' }} resting on <template v-for="(l, j) in lockedOf(q)" :key="l.href">{{ j ? ', ' : '' }}<a :href="l.href" dir="auto">{{ l.title }}</a></template>, marked sensitive. Open a source to read them; the look is logged.</p>
