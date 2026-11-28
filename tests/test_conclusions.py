@@ -483,6 +483,35 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         detail = await r.get_json()
         self.assertEqual(detail["conclusion"]["state"], "withdrawn")
 
+    async def test_sensitive_files_stay_hidden_but_the_words_show(self):
+        async with ext.async_session_factory() as s:
+            # A second acquisition marks a file sensitive; any one that says so does.
+            for key in ("vendors", "consultants"):
+                await record_acquisition(
+                    s,
+                    blob_sha256=self.seed.blobs[key],
+                    origin=f"channel:synthetic/{key}-again",
+                    collector_id=self.author,
+                    at=datetime.now(UTC),
+                    context={"investigation": CASE, "title": key.title()},
+                    sensitivity="sensitive",
+                    doc_type="register",
+                )
+            await s.commit()
+        cited = [str(self.claims[("vendors", Prop.NAME)].id)]
+        await self.write(rests_on=cited)
+        [c] = (await self.listing())["conclusions"]
+        self.assertEqual(c["text"], "The vendor and the consultant are one man.")
+        self.assertNotIn("locked", c)
+        self.assertEqual([x["title"] for x in c["withheld"]], ["Vendors"])
+        # Only the sensitive files give 1990: words quoting it wait for the reveal.
+        await self.write(
+            text="The vendor was born in 1990.", rests_on=cited, revises=c["id"]
+        )
+        [c] = (await self.listing())["conclusions"]
+        self.assertIsNone(c["text"])
+        self.assertEqual([x["title"] for x in c["locked"]], ["Vendors"])
+
     async def test_detail_names_what_it_rests_on(self):
         await self.write()
         [c] = (await self.listing())["conclusions"]
