@@ -307,7 +307,7 @@ async def flags(db, user, item: dict, st: Statement, readable: bool) -> list[dic
         me = read.cluster_of(case.groups, st.subject)
         shown = lambda c: not c.sensitive or evidence.granted(c.source)  # noqa: E731
         names = [c for c in case.claims if c.prop == Prop.NAME and shown(c)]
-        blocked_pairs = await people._not_same_pairs(db)
+        blocked_pairs = await people.not_same_pairs(db)
         members = lambda p: case.groups.get(people.pid(p), {people.pid(p)})  # noqa: E731
 
         def blocked(other):

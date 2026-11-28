@@ -655,7 +655,7 @@ def _by_name(sids, shown: dict) -> list[dict]:
     return sorted(out.values(), key=lambda e: e["name"] is None)
 
 
-async def _not_same_pairs(session: AsyncSession) -> set:
+async def not_same_pairs(session: AsyncSession) -> set:
     rows = await session.execute(
         select(Statement.subject, Payload.value)
         .join(Payload, Payload.commitment == Statement.commitment)
@@ -726,7 +726,7 @@ async def person(session: AsyncSession, ref, projection: str = "draft") -> dict 
         )
     )
     mine = [c for c in conflicts if set(c["join"]) & members]
-    dups = await _duplicates(session, groups, members, await _not_same_pairs(session))
+    dups = await _duplicates(session, groups, members, await not_same_pairs(session))
     return {
         "person": canonical.removeprefix("person:"),
         "members": sorted(members),

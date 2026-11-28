@@ -27,7 +27,7 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-3"
+VERSION = "ask-4"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -64,9 +64,17 @@ ANSWER = (
     "it is about. Claims with the same about are one person: a reviewer accepted "
     "the records that name them differently, listed in people, as one person, so "
     "say so when the question turns on it. A question may name that person by "
-    "any of those names. Claims with a different about are different people, even "
-    "when the names look alike. When the question's name could mean more than one "
-    "of them, answer for each and say which records name whom. Write two to six short plain sentences, and cite in claims "
+    "any of those names. Each pair in apart is two people a reviewer decided are "
+    "different: keep them apart. No one has decided about any other two abouts: "
+    "when their names match or nearly match (a short form, initials, a title, "
+    "another spelling), say they may be the same person and that no reviewer has "
+    "joined them, and answer with that caveat instead of treating them as "
+    "strangers. A statement may name someone only by a role, such as the "
+    "prisoner, the accused, the suspect or he: say whom the role most likely "
+    "means from the other claims, such as the person a charge names, as your "
+    "reading, not as what a claim says. When the question's name could mean more "
+    "than one person, answer for each and say which records name whom. Write two "
+    "to six short plain sentences, and cite in claims "
     "every handle a sentence rests on. Say what the sources say, not what is "
     "true: 'Two sources place Dale Corrin at the Crown and Anchor on 14 March.' "
     "Where claims disagree, say so and cite both sides. Answer every part you "
@@ -164,6 +172,7 @@ async def ask(c) -> str:
     unread = 0
 
     async def call(name, system, claims, schema, fixed, check, reasoning=None):
+        here = {x.person for x in claims}
         p = {
             "question": question,
             # Whom each claim is about: "seen at Branch 999" alone answers nothing.
@@ -179,6 +188,12 @@ async def ask(c) -> str:
                 if len(known.get(p, [])) > 1
                 and len(case.groups.get(p.removeprefix("person:"), ())) > 1
             ],
+            # Two people a reviewer decided are not one: the surveyor stays apart.
+            "apart": [
+                [names[a], names[b]]
+                for a, b in apart
+                if {a, b} <= here and names.get(a) and names.get(b)
+            ],
         }
         got = await read.ask(c, name, system, p, schema, fixed, check, reasoning)
         raw.append(got["raw"])
@@ -188,7 +203,21 @@ async def ask(c) -> str:
             dropped["invalid"] = dropped.get("invalid", 0) + 1
         return got["answer"]
 
-    names = {p: case.name(p) for p in {x.person for x in case.claims if x.person}}
+    # One label per person: two people with one name would read as one, since the
+    # same about means one person. A repeated name gets a number, first seen first.
+    names, seen = {}, {}
+    for p in dict.fromkeys(x.person for x in case.claims if x.person):
+        label = case.name(p)
+        if label:
+            seen[label] = seen.get(label, 0) + 1
+            label = label if seen[label] == 1 else f"{label} ({seen[label]})"
+        names[p] = label
+    apart = sorted(
+        {
+            tuple(sorted(read.cluster_of(case.groups, f"person:{m}") for m in pair))
+            for pair in await people.not_same_pairs(c.s)
+        }
+    )
     known = {}
     for x in case.claims:
         if x.person and x.prop == Prop.NAME:

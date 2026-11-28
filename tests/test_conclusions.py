@@ -627,6 +627,28 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         ask_ = {"investigation": CASE, "question": "?"}
         code, _ = await self.post(client, "/api/agents/ask", ask_)
         self.assertEqual(code, 400)
+        # The clerk decides the surveyor is someone else; the answer must keep them apart.
+        async with ext.async_session_factory() as s:
+            seed = Seeder(s)
+            seed.blobs, seed.texts = self.seed.blobs, self.seed.texts
+            seed.passkey, seed.credential_id, seed.cose = (
+                self.seed.passkey,
+                self.seed.credential_id,
+                self.seed.cose,
+            )
+            run = await seed.run(
+                await seed.principal("Synthetic linker"), "link", list(TEXTS)
+            )
+            apart = await seed.say(
+                run,
+                "surveyors",
+                self.person["vendors"],
+                Prop.NOT_SAME,
+                {"person": self.person["surveyors"].removeprefix("person:")},
+            )
+            await seed.done(run, 1)
+            await seed.review(self.human, apart, "accept", "born a year later")
+            await s.commit()
         ask_["question"] = "Who is Ari Example?"
         code, got = await self.post(client, "/api/agents/ask", ask_)
         self.assertEqual(code, 202)
@@ -650,6 +672,10 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [sorted(p["records_name_them"]) for p in people],
             [["A. Example", "Ari Example"]],
+        )
+        [apart] = [p["apart"] for n, p in sent if n == "ask_answer"]
+        self.assertEqual(
+            [sorted(pair) for pair in apart], [["Ari Example", "Ari Example (2)"]]
         )
         async with ext.async_session_factory() as s:
             run = await s.get(Run, rid)
