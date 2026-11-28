@@ -85,6 +85,8 @@ class Case:
     # Where and when a file's own metadata puts its device (`captures()`): about the
     # file and the device, never a claim about a person.
     captures: list = field(default_factory=list)
+    # The sources' own words in stretches, as claims with prop "passage" (`ask`).
+    passages: list = field(default_factory=list)
 
     def by_person(self) -> dict[str, list[Claim]]:
         out: dict[str, list[Claim]] = {}

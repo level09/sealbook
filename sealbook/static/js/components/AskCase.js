@@ -50,7 +50,7 @@ export const AskCase = {
   template: `<section class="ov-panel ask-panel" aria-labelledby="ask-h">
     <header>
       <h2 id="ask-h" class="text-title-large">Ask this case</h2>
-      <p class="ov-muted">An agent reads every claim in the case and answers in a few sentences, each with its sources. Check them; nothing here is accepted.</p>
+      <p class="ov-muted">An agent reads every claim in the case and the files' own words, and answers in a few sentences, each with its sources. Check them; nothing here is accepted.</p>
     </header>
     <form class="ask-form" @submit.prevent="send">
       <v-text-field v-model="question" label="Your question" placeholder="Who appears in more than one source under different names?" density="comfortable" hide-details="auto" maxlength="500" :disabled="busy"></v-text-field>
