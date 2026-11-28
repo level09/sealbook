@@ -86,8 +86,14 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
 .ask-form { display: flex; gap: 10px; align-items: center; }
 .ask-form .v-text-field { flex: 1 1 auto; }
 .ask-q { border-top: 1px solid var(--line); padding-top: 12px; }
-.ask-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.ask-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; width: 100%; margin-bottom: 6px; padding: 0; border: 0; background: none; text-align: start; color: inherit; font: inherit; cursor: pointer; }
+.ask-head:focus-visible { outline: 2px solid var(--agent); outline-offset: 3px; border-radius: 4px; }
+.ask-chev { color: var(--ink-3); }
 .ask-question { font-weight: 600; }
+.ask-preview { grid-column: 2 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-q.folded { padding-bottom: 2px; }
+.ask-q.folded .ask-head { margin-bottom: 4px; }
+.ask-q.folded .ask-question { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-lines { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 80ch; }
 .ask-refs { margin-left: 3px; }
 .ov-page .ask-refs a { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--agent); text-decoration: none; padding: 0 2px; }

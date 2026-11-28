@@ -3,7 +3,8 @@
 export const AskCase = {
   name: 'AskCase',
   props: {investigation: {type: String, required: true}},
-  data() { return {question: '', items: [], busy: false, note: '', timer: null, generation: 0}; },
+  // The newest question stays open; earlier ones fold to a line each, opened on click.
+  data() { return {question: '', items: [], busy: false, note: '', timer: null, generation: 0, open: {}}; },
   watch: {investigation: {immediate: true, handler() {
     clearTimeout(this.timer); this.generation++; this.items = []; this.note = ''; this.load(this.generation);
   }}},
@@ -27,7 +28,7 @@ export const AskCase = {
       this.busy = true; this.note = '';
       try {
         await axios.post('/api/agents/ask', {item: {investigation: this.investigation, question: this.question.trim()}});
-        this.question = '';
+        this.question = ''; this.open = {};
       } catch (e) {
         const reason = e.response?.data?.reason;
         this.note = reason === 'off' ? 'Questions need the agents model. Ask an administrator to set it up.' :
@@ -45,6 +46,14 @@ export const AskCase = {
     },
     refs(q, claims) { const m = this.sources(q); return [...new Set(claims.map(c => c.href))].map(h => m.get(h)); },
     lockedOf(q) { return [...new Map(q.sentences.flatMap(s => s.locked).map(l => [l.href, l])).values()]; },
+    isOpen(q, i) { return q.id in this.open ? this.open[q.id] : i === 0; },
+    toggle(q, i) { this.open = {...this.open, [q.id]: !this.isOpen(q, i)}; },
+    preview(q) {
+      if (q.status === 'queued' || q.status === 'running') return 'Reading the case…';
+      if (q.status === 'failed') return 'Not finished.';
+      const s = q.sentences.find(x => x.text);
+      return s ? s.text : q.sentences.length ? 'Rests on a sensitive file.' : (q.outcome?.reason || 'No answer.');
+    },
     when(iso) { return new Date(iso).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); },
   },
   template: `<section class="ov-panel ask-panel" aria-labelledby="ask-h">
@@ -57,8 +66,14 @@ export const AskCase = {
       <v-btn type="submit" color="agent" variant="flat" prepend-icon="ti ti-sparkles" :disabled="!ready" :loading="busy">Ask</v-btn>
     </form>
     <p v-if="note" class="ov-muted mt-2" role="status">{{ note }}</p>
-    <article v-for="q in items" :key="q.id" class="ask-q">
-      <div class="ask-head"><span class="ask-question" dir="auto">{{ q.question }}</span><span class="ov-muted text-body-small">{{ when(q.at) }}</span></div>
+    <article v-for="(q, i) in items" :key="q.id" class="ask-q" :class="{folded: !isOpen(q, i)}">
+      <button type="button" class="ask-head" :aria-expanded="isOpen(q, i)" @click="toggle(q, i)">
+        <i class="ti ask-chev" :class="isOpen(q, i) ? 'ti-chevron-down' : 'ti-chevron-right'" aria-hidden="true"></i>
+        <span class="ask-question" dir="auto">{{ q.question }}</span>
+        <span class="ov-muted text-body-small ask-when">{{ when(q.at) }}</span>
+        <span v-if="!isOpen(q, i)" class="ask-preview ov-muted text-body-small" dir="auto">{{ preview(q) }}</span>
+      </button>
+      <div v-if="isOpen(q, i)" class="ask-body">
       <p v-if="q.status === 'queued' || q.status === 'running'" class="ov-muted" role="status"><v-progress-circular indeterminate size="14" width="2" color="agent" class="me-2"></v-progress-circular>Reading every claim in the case to answer. This takes about a minute; you can leave the page and come back.</p>
       <p v-else-if="q.status === 'failed'" class="ov-muted">The answer could not be finished. Ask again.</p>
       <template v-else>
@@ -81,6 +96,7 @@ export const AskCase = {
         <p v-if="q.unread || q.over" class="ov-muted text-body-small">{{ q.unread + q.over }} claims {{ q.unread ? 'were not read in time' : 'were past what one answer reads' }}; the answer may miss them.</p>
         <p v-if="q.demo" class="ov-muted text-body-small">Demo answer from a fixed rule, no model ran.</p>
       </template>
+      </div>
     </article>
   </section>`,
 };
