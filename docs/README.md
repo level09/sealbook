@@ -11,6 +11,7 @@ describes the code, its decisions and its limits for contributors.
 | [Decisions](decisions.md) | Current choices, reasons, and review gates |
 | [Discovery and review](discovery.md) | Fingerprints, embeddings and analyst collaboration |
 | [Search evaluation](search-eval.md) | Rerunnable analyst search battery, results and known gaps |
+| [Blind trials](blind.md) | Solved court cases run without their verdicts: method, scores and lessons |
 | [Agent evaluation](agent-eval.md) | Linker, gap, contradiction and brief scores against a planted case, fixed and live; extraction's invented-people check |
 | [Case studies](case-studies.md) | Fictional puzzles that are demo, template and scored test at once; the contract and each case's planted truth and score |
 | [Operations](operations.md) | Configuration, local commands and verification |
