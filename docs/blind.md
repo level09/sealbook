@@ -35,6 +35,13 @@ saying no would get: 4 of 6 and 2 of 6 on development, 2 of 4 on sealed.
 | Baseline, question "does the evidence show" | 2 of 6 | Every answer said not established: the two hits are acquittals reached by hedging. |
 | Fixes 1 to 3, same question | 2 of 6 | Two answers lost every sentence to the validator (a quoted dash, handles in brackets); fixed in `ask.validate`. Readings got richer but still held out for direct proof. |
 | Question asks for a weighed leaning | 4 of 6 | Every answer leaned guilty, acquittals included: no better than always yes. |
+| Ask reads the files' own words (passages, ask-6) | 4 of 6, then 5 of 6 | The self-defence acquittal now reads "a weak no ... self-defence is too plausible", from the constable's and the surgeon's words: the first acquittal reached by reasoning. The burglary came back empty twice; a third, harder turn answers it (moderately yes, on Bale keeping the man in sight). |
+
+The one development miss left is the fraud acquittal (t18860628-742): the evidence
+reads strongly against the accused (his handwriting on the false paragraphs, invented
+names to collect under, marked papers on him) and the answer leans moderately yes
+while naming the written authority the defence produced. The jury may have acquitted
+on a point of law; it is not tuned for.
 
 ## Lessons
 
@@ -55,3 +62,13 @@ saying no would get: 4 of 6 and 2 of 6 on development, 2 of 4 on sealed.
    self-defence: the accused's first words to the constable, his own file wound, the
    prosecutor drunk. None of that is a claim, so Ask weighed a struggle and leaned
    guilty. An investigator reads the statements; Ask reads only what extraction kept.
+6. **Answers that were dropped, not wrong.** A sentence quoting a dash, or listing its
+   handles in brackets, was thrown away whole; two of six answers came back empty for
+   it. The validator now rewrites both, and an answer the model leaves empty over
+   claims that bear on the question says the model declined, not that the case has
+   no answer.
+7. **Read the files, not only the claims.** With the sources' passages beside the
+   claims (ordinary files only, so the leak check still holds), Ask weighs what
+   extraction never keeps: who struck first, a drunk prosecutor, a witness's sight
+   line. The wider extraction rule of lesson 4 is set aside
+   (`instance/blind/extract-acts.patch`) while passages carry it.
