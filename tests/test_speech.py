@@ -16,13 +16,11 @@ from unittest import mock
 import httpx2
 import numpy as np
 import orjson
-from alembic import command
 from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 
 from sealbook import blobs, speech
@@ -108,11 +106,9 @@ class SpeechTest(unittest.IsolatedAsyncioTestCase):
         # The local model unless a test turns the hosted one on.
         self.enterContext(mock.patch.object(Config, "TRANSCRIBE_MODEL", ""))
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        self.url = make_url(url).set(drivername="postgresql+asyncpg")
+        self.url = make_url(url)
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(mock.patch.object(Config, "BLOB_DIR", str(self.tmp / "b")))
         self.model = FakeModel()

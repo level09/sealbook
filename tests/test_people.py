@@ -52,11 +52,7 @@ def _app(test):
 
     class TestConfig(stk.TestingConfig, Config):
         SQLALCHEMY_DATABASE_URI = url
-        TESTING = True
-        SESSION_TYPE = None
-        STK_ENV = "testing"
         STK_ENABLE_AGENT_LOGIN = True
-        STK_AGENT_LOGIN_MAX_TTL_SECONDS = 60
 
     return create_app(TestConfig)
 

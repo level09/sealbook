@@ -411,7 +411,7 @@ runs queued, which the runner then finishes.
 
 ```sh
 export OPENROUTER_API_KEY='' ROUTE_LOCAL_BASE_URL='' MODEL_LOCAL='' MODEL_CLOUD='' ROUTE_LOCAL_TIMEOUT=120 ANTHROPIC_API_KEY=''
-uv run python -m unittest discover -s tests
+uv run stk test
 uv run python -m unittest acceptance.test_v0
 uv run stk verify --json
 uv run stk smoke --json

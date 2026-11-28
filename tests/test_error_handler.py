@@ -10,9 +10,7 @@ from sealbook.settings import Config
 
 
 class ErrorConfig(stk.TestingConfig, Config):
-    TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite+aiosqlite:///:memory:"
-    SESSION_TYPE = None
     QUART_RATE_LIMITER_ENABLED = False
 
 

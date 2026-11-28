@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest import mock
 
 import httpx2
-from alembic import command
 from asn1crypto import cms, tsp
 from asn1crypto import x509 as asn1_x509
 from cryptography import x509
@@ -22,8 +21,7 @@ from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 
 from sealbook.anchor.models import Anchor, Batch
@@ -122,11 +120,9 @@ class FakeTsa:
 class AnchorTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        self.url = make_url(url).set(drivername="postgresql+asyncpg")
+        self.url = make_url(url)
         self.partner = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for name, value in {
             "OTS_CALENDARS": [CALENDAR],

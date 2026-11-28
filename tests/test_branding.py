@@ -8,9 +8,7 @@ from sealbook.settings import Config
 
 
 class AcmeConfig(stk.TestingConfig, Config):
-    TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite+aiosqlite:///:memory:"
-    SESSION_TYPE = None
     QUART_RATE_LIMITER_ENABLED = False
     APP_NAME = "Acme"
 

@@ -20,7 +20,6 @@ from unittest import mock
 import orjson
 import stk
 import stk.extensions as ext
-from alembic import command
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from quart_security import hash_password
@@ -28,8 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from stk.agent_login import create_agent_login_token
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 from stk.user.models import Role, User
 
@@ -105,27 +103,15 @@ class FakeAnchor:
 class PackagesTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        db_url = (
-            make_url(url)
-            .set(drivername="postgresql+asyncpg")
-            .render_as_string(hide_password=False)
-        )
+        db_url = url
         tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cert, key = make_signing_cert(tmp)
 
         class TestConfig(stk.TestingConfig, Config):
             SQLALCHEMY_DATABASE_URI = db_url
-            TESTING = True
-            SESSION_TYPE = None
-            STK_ENV = "testing"
             STK_ENABLE_AGENT_LOGIN = True
-            STK_AGENT_LOGIN_MAX_TTL_SECONDS = 60
-            SECURITY_WAN_RP_ID = None
-            SECURITY_WAN_EXPECTED_ORIGIN = None
             BLOB_DIR = str(tmp / "blobs")
             C2PA_SIGN_CERT = cert
             C2PA_SIGN_KEY = key

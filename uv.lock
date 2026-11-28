@@ -2208,7 +2208,7 @@ requires-dist = [
     { name = "playwright", specifier = ">=1.64.1" },
     { name = "pypdf", specifier = ">=6.21,<7" },
     { name = "pypdfium2", specifier = ">=5,<6" },
-    { name = "stkit", specifier = ">=17.16.0,<18" },
+    { name = "stkit", specifier = ">=17.17.0,<18" },
     { name = "stkit", extras = ["full"], marker = "extra == 'full'" },
     { name = "yt-dlp", specifier = "==2026.10.21" },
 ]
@@ -2278,7 +2278,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.16.0"
+version = "17.18.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2309,9 +2309,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/47/da/d5622efaa4bd5377babdb476c09716ac49a7f6eb3b4bde83783b9cf838fd/stkit-17.16.0.tar.gz", hash = "sha256:cc78499656c95f12100c14d442b53b510b45a5e7618b9790618b5a9e458e30d7", size = 1991592, upload-time = "2026-11-22T11:43:43.838Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/b0/a00948401b87c104ff863dc94dcc30c193f5e62ebaaa573cd545a587253c/stkit-17.18.0.tar.gz", hash = "sha256:a29b9852cba1a1b19e45dfedaf70f3424abca630ac7ae3aadf679d308c65f125", size = 1996962, upload-time = "2026-11-28T19:34:19.865Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/30/932fe54a3aa9decc38f67516b99c80939166f1865e0c23e78ed833ee6558/stkit-17.16.0-py3-none-any.whl", hash = "sha256:ef2d882ef2b85eb55e060636bd361c0f1a0f42976496585a02163b6502fdc6fa", size = 1880135, upload-time = "2026-11-22T11:43:41.895Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/38/8b084e1fa408cf42bc003ffd0b84fe0565efb84ab421201befe1db2bb2ae/stkit-17.18.0-py3-none-any.whl", hash = "sha256:e0ce53d11a0b2ac5fb84b9b259608318a99cc49c271d6e62a005c9c9d9129fe4", size = 1883985, upload-time = "2026-11-28T19:34:18.365Z" },
 ]
 
 [package.optional-dependencies]

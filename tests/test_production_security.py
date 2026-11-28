@@ -24,11 +24,9 @@ from sealbook.settings import Config
 
 
 class TestConfig(stk.TestingConfig, Config):
-    TESTING = True
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "STK_TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:"
     )
-    SESSION_TYPE = None
     SECURITY_COOKIE_SECURE = False
     SECURITY_PASSWORD_BREACH_CHECK = False
     QUART_RATE_LIMITER_ENABLED = False

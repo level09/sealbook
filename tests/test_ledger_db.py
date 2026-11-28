@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 from io import BytesIO
 from unittest import mock
 
-from alembic import command
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from PIL import Image
@@ -16,8 +15,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from stk.migrations import (
-    build_alembic_config,
-    throwaway_database_url,
+    migrated_database_url,
 )
 
 from sealbook import blobs
@@ -45,11 +43,9 @@ class LedgerDbCase(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         # One database per test: a tamper test must not poison the next test's chain.
         url = self.enterContext(
-            throwaway_database_url(Config.SQLALCHEMY_DATABASE_URI, sync=True)
+            migrated_database_url("sealbook", Config.SQLALCHEMY_DATABASE_URI)
         )
-        config = build_alembic_config("sealbook", url, quiet=True)
-        command.upgrade(config, "heads")
-        self.url = make_url(url).set(drivername="postgresql+asyncpg")
+        self.url = make_url(url)
         blob_dir = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(mock.patch.object(Config, "BLOB_DIR", blob_dir))
 
