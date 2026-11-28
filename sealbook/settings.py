@@ -26,6 +26,15 @@ class Config(stk.Config):
         ("Anchors", ["anchor", "verify-anchors"]),
     ]
 
+    # JIT compiled the case pages' short queries for 3.3 s each where they ran in
+    # 60 ms (EXPLAIN on production, 2026-11-28). server_settings is asyncpg's, so
+    # only an asyncpg URL gets it; TestingConfig resets it to {}.
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"connect_args": {"server_settings": {"jit": "off"}}}
+        if (stk.Config.SQLALCHEMY_DATABASE_URI or "").startswith("postgresql+asyncpg")
+        else {}
+    )
+
     BLOB_DIR = os.environ.get(
         "BLOB_DIR", os.path.join(PROJECT_ROOT, "instance", "blobs")
     )
