@@ -89,6 +89,17 @@ class StandingRulesTest(unittest.TestCase):
         self.assertEqual(out, [])
         self.assertEqual((dropped["leak"], dropped["text"]), (1, 1))
 
+    def test_screen_parts_pack_people_and_keep_each_together(self):
+        def of(person, n):
+            return [SimpleNamespace(person=person, subject=person) for _ in range(n)]
+
+        claims = of("a", 1) + of("b", 3) + of("c", 9) + of("d", 14)
+        parts = standing.screen_parts(claims)
+        self.assertEqual([len(p) for p in parts], [4, 9, 12, 2])
+        self.assertTrue(all(len(p) <= standing.PER_CALL for p in parts))
+        self.assertEqual({x.person for x in parts[1]}, {"c"})
+        self.assertEqual(sum(parts, []), claims)
+
     def test_fixed_answer_cites_only_matching_input(self):
         out = standing.fixed_answer(
             {

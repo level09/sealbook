@@ -1031,3 +1031,8 @@ covers in the text it was read from (`span_blob`).
   it unloaded and every Latin glyph fell back. Chrome joins `unicode-range` faces of a
   family only when their weight descriptors match, so every face now repeats the same
   two ranges, the variable Latin file listed under both.
+- Ask this case and standing questions screened one call per person. A 222-person case
+  spent the time budget on round trips: 108 calls read 193 of 428 claims and the answer
+  said 235 were not read in time (production, 2026-11-25). Packing people into calls of
+  12 read all 428 in 38 calls and 41 s. Raising the answer cap from 200 to 500 to fit
+  the 403 the screen kept made a broad question come back empty (2026-11-28).
