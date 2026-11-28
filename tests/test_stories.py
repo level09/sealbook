@@ -372,6 +372,15 @@ class StoryTest(unittest.IsolatedAsyncioTestCase):
         )
         none = await (await client.get("/api/places/table?q=nowhere")).get_json()
         assert none == {"items": [], "total": 0}
+        # The incident is case-s's: another case lists neither it nor its place.
+        mine = await (
+            await client.get("/api/places/table?investigation=case-s")
+        ).get_json()
+        assert [r["incidents"] for r in mine["items"]] == [1]
+        other = await (
+            await client.get("/api/places/table?investigation=case-other")
+        ).get_json()
+        assert other == {"items": [], "total": 0}
         [u] = (await (await client.get("/api/places/unresolved")).get_json())["items"]
         assert u["count"] == 1 and u["name"] == "الفرع 999"
 

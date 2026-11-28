@@ -325,8 +325,17 @@ async def place_table(db, f: dict, args: dict) -> dict:
         raise ValueError(f"sort must be one of {', '.join(PLACE_SORTS)}")
     groups, _ = await people.identity(db)
     stats = _stats(await located(db, f["investigation"]), groups)
+    # Only the case's incidents: every one was counted, so another case's Aleppo
+    # and Branch 999 were listed in The name nobody wrote down (2026-11-29).
+    mine = (
+        {i["id"] for i in await findings.incidents(db, f["investigation"])}
+        if f["investigation"]
+        else None
+    )
     incidents: Counter = Counter()
     for inc in await stories.incidents(db, groups):
+        if mine is not None and inc["id"] not in mine:
+            continue
         for p in inc["places"]:
             incidents[uuid.UUID(p["id"])] += 1
     q = select(Place)
