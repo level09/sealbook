@@ -38,7 +38,7 @@
         <span class="cd-chip" :class="c.state === 'standing' ? (c.stands ? 'ok' : 'bad') : ''">${ stateWords }</span>
       </div>
       <h1 v-if="c.text" id="cd-h" class="cd-text text-headline-medium" dir="auto">${ c.text }</h1>
-      <h1 v-else id="cd-h" class="cd-text text-title-large cd-muted">${ c.state === 'erased' ? 'Erased with a person it named. The signature stays on the record; the words are gone.' : 'This conclusion rests on a sensitive source you have not revealed in this session.' }</h1>
+      <h1 v-else id="cd-h" class="cd-text text-title-large cd-muted">${ c.state === 'erased' ? 'Erased with a person it named. The signature stays on the record; the words are gone.' : 'This conclusion quotes a personal value from a sensitive source you have not revealed in this session.' }</h1>
       <div v-if="c.state === 'standing' && !c.stands" class="cd-broken" role="status"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>${ brokenLine(c) }</span></div>
       <dl v-if="c.text" class="cd-facts">
         <div><dt>Confidence</dt><dd><b>${ c.standard.label }</b><span class="cd-muted">. ${ c.standard.meaning }</span></dd></div>
@@ -53,6 +53,8 @@
         <v-btn variant="outlined" prepend-icon="ti ti-pencil" :href="'/cases/conclusions/new?investigation=' + encodeURIComponent(d.investigation) + '&revises=' + c.id">Revise</v-btn>
         <v-btn v-if="c.mine" variant="text" prepend-icon="ti ti-arrow-back-up" @click="withdraw = {reason: ''}">Withdraw</v-btn>
       </div>
+      <p v-if="(c.withheld || []).length" class="cd-muted mb-0">Sensitive and hidden until revealed: <bdi>${ c.withheld.map(l => l.title).join(', ') }</bdi>. Revealing is logged on each source's record.</p>
+      <div v-if="(c.withheld || []).length" class="cd-actions"><v-btn variant="outlined" prepend-icon="ti ti-eye" @click="reveal(c.withheld, load)">Reveal ${ c.withheld.length === 1 ? 'it' : 'them' }</v-btn></div>
       <p v-if="c.locked" class="cd-muted mb-0">It rests on <bdi>${ c.locked.map(l => l.title).join(', ') }</bdi>. Revealing is logged on each source's record.</p>
       <div v-if="c.locked" class="cd-actions"><v-btn variant="outlined" prepend-icon="ti ti-eye" @click="reveal(c.locked, load)">Reveal and read it</v-btn></div>
     </section>

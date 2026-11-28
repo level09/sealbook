@@ -134,7 +134,7 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
         <p class="ov-muted">A conclusion here was erased with a person it named. Its signature stays on the record; its words are gone.</p>
       </template>
       <template v-else-if="c.locked">
-        <p class="ov-muted mb-0">This conclusion rests on ${ c.locked.length === 1 ? 'a sensitive source' : c.locked.length + ' sensitive sources' } you have not revealed in this session: <bdi>${ c.locked.map(l => l.title).join(', ') }</bdi>. Revealing is logged on each source's record.</p>
+        <p class="ov-muted mb-0">This conclusion quotes a personal value from ${ c.locked.length === 1 ? 'a sensitive source' : 'sensitive sources' } you have not revealed in this session: <bdi>${ c.locked.map(l => l.title).join(', ') }</bdi>. Revealing is logged on each source's record.</p>
         <div><v-btn variant="outlined" size="small" prepend-icon="ti ti-eye" @click="reveal(c.locked, load)">Reveal and read it</v-btn></div>
       </template>
       <template v-else>
@@ -143,11 +143,12 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
         <dl class="cc-facts">
           <div><dt>Confidence</dt><dd><b>${ c.standard.label }</b><span class="ov-muted">. ${ c.standard.meaning }</span></dd></div>
           <div><dt>Rests on</dt><dd>${ plural(c.rests_on.length, 'accepted item') }, signed by ${ c.by } on ${ day(c.at) }. ${ peerLine(c.peer) }</dd></div>
-          <div v-if="(c.against || []).length"><dt>Contradicts</dt><dd><span v-for="a in c.against" :key="a.id" class="d-block">${ a.field } <bdi>${ a.value }</bdi> <span class="ov-muted">${ 'as said about ' }<bdi>${ a.about || a.source }</bdi>${ a.state === 'stands' ? '' : '. ' + a.words }</span></span></dd></div>
+          <div v-if="(c.against || []).length"><dt>Contradicts</dt><dd><span v-for="a in c.against" :key="a.id" class="d-block">${ a.field } <bdi>${ a.value || 'hidden until its source is revealed' }</bdi> <span class="ov-muted">${ 'as said about ' }<bdi>${ a.about || a.source }</bdi>${ a.state === 'stands' ? '' : '. ' + a.words }</span></span></dd></div>
           <div v-if="c.alternatives.length"><dt>Alternatives set aside</dt><dd><span v-for="(a, i) in c.alternatives" :key="i" class="d-block"><bdi>${ a.text }</bdi>. <span class="ov-muted">Why not: <bdi>${ a.why }</bdi></span></span></dd></div>
           <div><dt>Not established</dt><dd><span v-for="(n, i) in c.not_established" :key="i" class="d-block" dir="auto">${ n }</span><span v-if="!c.not_established.length" class="ov-muted">Nothing was recorded as not established.</span></dd></div>
         </dl>
-        <div class="cc-actions"><v-btn :href="'/cases/conclusions/' + c.id" variant="text" size="small" append-icon="ti ti-arrow-right">What it rests on</v-btn></div>
+        <p v-if="(c.withheld || []).length" class="ov-muted text-body-small mb-0">${ c.withheld.length === 1 ? 'One file it rests on is sensitive' : c.withheld.length + ' files it rests on are sensitive' } and stays hidden until revealed: <bdi>${ c.withheld.map(l => l.title).join(', ') }</bdi>. Revealing is logged on each source's record.</p>
+        <div class="cc-actions"><v-btn :href="'/cases/conclusions/' + c.id" variant="text" size="small" append-icon="ti ti-arrow-right">What it rests on</v-btn><v-btn v-if="(c.withheld || []).length" variant="text" size="small" prepend-icon="ti ti-eye" @click="reveal(c.withheld, load)">Reveal ${ c.withheld.length === 1 ? 'it' : 'them' }</v-btn></div>
       </template>
     </article>
     <p v-if="!cc.conclusions.length" class="ov-muted cc-empty">${ cc.status.status === 'closed' ? 'The case was closed without a conclusion.' : 'No conclusion yet. A conclusion says what the case shows, how sure the team is on a stated standard, the alternatives set aside and what is not established. A person writes and signs it.' }</p>

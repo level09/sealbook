@@ -17,6 +17,7 @@ from sqlalchemy.orm import aliased
 from stk.user.models import User
 
 from sealbook import method
+from sealbook.agents import read
 from sealbook.collaboration.service import check_reviewer, requests, signed_off
 from sealbook.discovery import evidence
 from sealbook.discovery.models import FindingKey
@@ -587,7 +588,7 @@ async def _rows(db, slug: str, sid: uuid.UUID | None = None):
     return (await db.execute(q)).all()
 
 
-async def _checked(db, c: dict, user=None) -> dict:
+async def _checked(db, slug: str, c: dict, user=None) -> dict:
     if c["state"] == "erased":
         return c | {"stands": False, "broken": [], "peer": {"state": "none"}}
     states = await cited(db, c["rests_on"]) | await cited(
@@ -605,7 +606,7 @@ async def _checked(db, c: dict, user=None) -> dict:
     }
     if user is not None:
         locked = await hidden(db, [*c["rests_on"], *c["contradicts"]])
-        if locked:
+        if locked and await _quotes(db, slug, c, locked):
             out |= {
                 "locked": locked,
                 "text": None,
@@ -614,12 +615,32 @@ async def _checked(db, c: dict, user=None) -> dict:
             }
         else:
             out["against"] = await against(db, c["contradicts"])
+            # Signed words are shown; the sensitive files under them keep their
+            # logged reveal, and the items cited mask their own values.
+            out["withheld"] = locked
         out["mine"] = await _mine(db, user, c["author"])
         out["reviewing"] = (
             out["peer"].get("reviewer_id") == user.id
             and out["peer"]["state"] == "asked"
         )
     return out
+
+
+async def _quotes(db, slug: str, c: dict, locked: list[dict]) -> bool:
+    """The conclusion's words name a personal value only an unrevealed sensitive
+    source gives, such as a passport number. Then the words wait for the reveal."""
+    shas = {x["sha256"] for x in locked}
+    claims = [
+        x
+        for x in (await read.case(db, slug)).claims
+        if not x.sensitive or x.source in shas
+    ]
+    words = [
+        c["text"] or "",
+        *(a.get("text", "") + " " + a.get("why", "") for a in c["alternatives"]),
+        *c["not_established"],
+    ]
+    return any(read.leaks(w, set(), claims) for w in words)
 
 
 async def _mine(db, user, author: str) -> bool:
@@ -635,7 +656,7 @@ async def listing(db, slug: str, user=None) -> dict:
     return {
         "status": await status(db, slug),
         "history": await history(db, slug),
-        "conclusions": [await _checked(db, c, user) for c in shown],
+        "conclusions": [await _checked(db, slug, c, user) for c in shown],
         "earlier": sum(c["state"] in ("revised", "withdrawn") for c in rows),
         "scale": standards(),
     }
@@ -652,7 +673,7 @@ async def detail(db, sid: uuid.UUID, user=None) -> dict | None:
         return None
     st = found[0][0]
     slug = st.subject.removeprefix("case:")
-    c = await _checked(db, _shape(*found[0]), user)
+    c = await _checked(db, slug, _shape(*found[0]), user)
     items = []
     if c.get("rests_on") and c.get("text") is not None:
         known = _flat(await citeable(db, slug))
