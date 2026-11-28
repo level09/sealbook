@@ -37,6 +37,7 @@ fills stk's layout blocks (`app_bar`, `sidebar`, `main`, `app_end`, `layout_scri
 
 1. **The running app.** Ask it before reading files: `uv run stk inspect context --json` (routes with auth, models), `uv run stk inspect commands --json` (every command and option), `uv run stk doctor` (app state, each problem with its fix). `uv run stk new <module>` writes the canonical CRUD extension; copy its patterns.
 2. **stk's docs** at https://docs.stkit.dev, indexed for agents at https://docs.stkit.dev/llms.txt. Read the page for your task before writing code.
+   stk's installed source is at `uv run python -c "import stk; print(stk.__path__[0])"`, inside `.venv`, which `rg` skips as gitignored: search it with `rg -uu <pattern> <that path>`.
 3. **Skills** in `.claude/skills/` (mirrored at `.agents/skills/`): `stk-blueprint`, `stk-api`, `stk-migrate`, `stk-deploy`, and `stk-lessons` (when a gotcha the docs missed costs you time, log one line in `.stk/lessons.md`).
 
 ## Commands
