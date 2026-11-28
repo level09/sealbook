@@ -11,7 +11,7 @@ from calendar import monthrange
 from datetime import date
 from itertools import combinations
 
-from sqlalchemy import Text, case, cast, func, select
+from sqlalchemy import Text, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -1014,21 +1014,21 @@ async def _basis(db: AsyncSession, st: Statement) -> dict:
 
 
 def _used():
-    """When a pending statement was last in use: an access record lists it, or its
-    subject was viewed."""
+    """Whether a statement was ever in use: an access record lists it, or its subject
+    was viewed. Two uncorrelated subqueries Postgres hashes once; a max over the access
+    records per statement took 1.3 to 7.3 s for 200 open claims (2026-11-28)."""
     access = aliased(Statement)
-    return (
-        select(func.max(access.recorded_at))
+    listed = (
+        select(func.jsonb_array_elements_text(Payload.value["statements"]))
+        .select_from(access)
         .join(Payload, Payload.commitment == access.commitment)
-        .where(
-            access.prop == Prop.ACCESS,
-            (access.subject == Statement.subject)
-            | Payload.value["statements"].contains(
-                func.jsonb_build_array(cast(Statement.id, Text))
-            ),
-        )
-        .scalar_subquery()
+        .where(access.prop == Prop.ACCESS)
     )
+    viewed = select(access.subject).where(access.prop == Prop.ACCESS)
+    # IN is null, not false, beside a null in the list: sorted first descending.
+    return func.coalesce(
+        or_(cast(Statement.id, Text).in_(listed), Statement.subject.in_(viewed)), False
+    ).label("used")
 
 
 async def _cards(db: AsyncSession, q) -> list[dict]:
@@ -1042,7 +1042,7 @@ async def _cards(db: AsyncSession, q) -> list[dict]:
     cards = []
     for st, tier, reason, value, used in rows:
         row = ctx.statement(st, tier, reason, value)
-        row["used"] = used is not None
+        row["used"] = used
         row["invariants"] = await invariants(db, st, row)
         cards.append(row)
     return cards
@@ -1060,7 +1060,7 @@ async def queue_cards(db: AsyncSession, f: dict, limit=200) -> list[dict]:
             Statement.prop.not_in(META),
             mfilter.statement_clause(f),
         )
-        .order_by(used.is_(None), Statement.recorded_at)
+        .order_by(used.desc(), Statement.recorded_at)
         .limit(limit)
     )
     return await _cards(db, q)
