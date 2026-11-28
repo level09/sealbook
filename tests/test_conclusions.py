@@ -720,13 +720,18 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                     {"text": "Uncited.", "claims": []},
                     {"text": "Foreign.", "claims": ["c2"]},
                     {"text": "See c1.", "claims": ["c1"]},
+                    {"text": "Ari said \u2014 he left.", "claims": ["c1"]},
+                    {"text": "Ari was born in 1990 (c1).", "claims": ["c1"]},
                 ]
             },
             [mine],
             h,
             [mine],
         )
-        self.assertEqual([s["text"] for s in out], ["One source names Ari."])
+        self.assertEqual(
+            [s["text"] for s in out],
+            ["One source names Ari.", "Ari said, he left.", "Ari was born in 1990."],
+        )
         self.assertEqual(
             (dropped["uncited"], dropped["unknown"], dropped["text"]), (1, 1, 1)
         )
