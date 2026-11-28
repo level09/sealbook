@@ -1,0 +1,57 @@
+# Blind trials
+
+Can Sealbook reach a court's verdict from the evidence alone? Ten Old Bailey trials
+(1875 to 1912), each split into the charge, one file per witness and the defendant's
+account, with the verdict, sentence and anything said after them withheld. The
+Proceedings are CC BY-NC 4.0 (Hugging Face copy `biglam/old_bailey_proceedings`,
+licence checked 2026-11-28), so the trials stay in `instance/blind/` (ignored by git)
+and never reach a server; this page keeps only trial ids and scores.
+
+Harness: `acceptance/blind_trials.py` (draw with a fixed seed, split, withhold),
+`acceptance/blind_contamination.py` (the agent model is asked what it recalls of each
+trial from its charge: it recalled none of the ten), `acceptance/blind_run.py` (add
+the files to a case of their own, let the runner read them, ask one fixed question)
+and `acceptance/blind_score.py` (a judge reads only the answer, three times, and
+says whether it leans established, not established or unclear; unclear is a miss).
+
+Six trials are for development, read in full and learned from; four are sealed, run
+once at the end and never read while tuning. Each set mixes convictions and
+acquittals. A score means something only beside what always saying yes or always
+saying no would get: 4 of 6 and 2 of 6 on development, 2 of 4 on sealed.
+
+| Development | Verdict | Offence |
+| --- | --- | --- |
+| t18751025-586 | guilty | housebreaking |
+| t18810110-199 | guilty (second count) | wounding |
+| t18811017-907 | guilty | fraud |
+| t18980725-493 | guilty | fraud |
+| t18860628-742 | not guilty | fraud |
+| t18930724-665 | not guilty | wounding |
+
+## Runs
+
+| Run (2026-11-28) | Development | What it showed |
+| --- | --- | --- |
+| Baseline, question "does the evidence show" | 2 of 6 | Every answer said not established: the two hits are acquittals reached by hedging. |
+| Fixes 1 to 3, same question | 2 of 6 | Two answers lost every sentence to the validator (a quoted dash, handles in brackets); fixed in `ask.validate`. Readings got richer but still held out for direct proof. |
+| Question asks for a weighed leaning | 4 of 6 | Every answer leaned guilty, acquittals included: no better than always yes. |
+
+## Lessons
+
+1. **People named by role.** Witnesses say "the prisoner", "him", "Frank"; nothing tied
+   them to the man the charge names. Ask now reads a role or a near-identical name as
+   probably the same person, says it is its reading, and keeps apart only pairs a
+   reviewer declined (`ask.py`, ask-4).
+2. **One label for two people.** Two people with one name read as one, since the same
+   about means one person; repeated names are now numbered.
+3. **Copy matches unread.** Ask read claims only, so a clip matched to two-year-old
+   footage answered "no claim identifies the clip"; matches are now claims Ask cites.
+4. **Acts are not extracted.** Extraction's events are attacks, shelling, raids and
+   arrests (the human-rights origin); "he gave me a cheque", "he said he was a
+   clergyman" are lost, so a fraud case reads as names and places. A wider event rule
+   holds the extraction eval (no invented people or events, 2 trials of 18 posts) but
+   needs the case-study recordings made again before it lands; pending.
+5. **The reading cannot outrun the claims.** The wounding acquittal turned on
+   self-defence: the accused's first words to the constable, his own file wound, the
+   prosecutor drunk. None of that is a claim, so Ask weighed a struggle and leaned
+   guilty. An investigator reads the statements; Ask reads only what extraction kept.
