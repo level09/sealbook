@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import re
 import time
+import uuid
 
 from sqlalchemy import select
 
 from sealbook.agents import brief, read, standing, tasks
 from sealbook.discovery.evidence import copy_reason, granted
+from sealbook.discovery.models import SearchChunk
 from sealbook.discovery.service import available
 from sealbook.ledger import write
 from sealbook.ledger.contracts import Prop, Tier
@@ -27,11 +29,17 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-5"
+VERSION = "ask-6"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
 ANSWER_CAP = 200
+# The sources' own words the answer reads beside the claims, about 10k tokens. Every
+# blind trial fits whole (9k to 12k characters); a larger case reads the passages
+# around the claims the screen kept first. ponytail: rank the rest by meaning when
+# cases outgrow it.
+PASSAGE_CHARS = 40_000
+PASSAGE_ID = uuid.UUID("6f1d3c2a-4b5e-4c7d-9e8f-0a1b2c3d4e5f")
 SENTENCES = 6
 # The answer call thinks a little: with no reasoning the default fast model returned
 # no sentences in 3 of 4 tries on a question its claims answered, with "low" in
@@ -73,7 +81,11 @@ ANSWER = (
     "prisoner, the accused, the suspect or he: say whom the role most likely "
     "means from the other claims, such as the person a charge names, as your "
     "reading, not as what a claim says. When the question's name could mean more "
-    "than one person, answer for each and say which records name whom. Write two "
+    "than one person, answer for each and say which records name whom. A claim "
+    "whose field is passage is a stretch of a source in its own words: use it for "
+    "what the other claims miss, such as what someone said, did or saw, how far a "
+    "witness can be believed, or an account that cuts the other way, and cite it "
+    "like any claim; where a claim says the same, cite the claim. Write two "
     "to six short plain sentences, and cite in claims "
     "every handle a sentence rests on. Say what the sources say, not what is "
     "true: 'Two sources place Dale Corrin at the Crown and Anchor on 14 March.' "
@@ -255,11 +267,20 @@ async def ask(c) -> str:
     kept = direct + context
     over = max(0, len(kept) - ANSWER_CAP)
     kept = kept[:ANSWER_CAP]
+    passages = pick(case.passages, kept)
+    kept += passages
     sentences = []
     # The fast model sometimes returns nothing over claims the screen kept: "who is
     # the main suspect" did in 1 of 2 runs (case-four-names, 2026-11-28). One more
     # call says they bear on it.
-    for system in (ANSWER, ANSWER + " " + AGAIN) if kept else ():
+    # A third turn thinks harder: a blind trial came back empty twice over 54
+    # claims and 11 passages that bear on it (t18751025-586, 2026-11-29).
+    tries = (
+        (ANSWER, ANSWER_REASONING),
+        (ANSWER + " " + AGAIN, ANSWER_REASONING),
+        (ANSWER + " " + AGAIN, "medium"),
+    )
+    for system, effort in tries if kept else ():
         got = await call(
             "ask_answer",
             system,
@@ -267,7 +288,7 @@ async def ask(c) -> str:
             SCHEMA,
             fixed_answer,
             lambda a: validate(a, kept, h, case.claims)[1],
-            ANSWER_REASONING,
+            effort,
         )
         sentences, counts = validate(got, kept, h, case.claims)
         for k, n in counts.items():
@@ -282,6 +303,9 @@ async def ask(c) -> str:
             else "The model did not return a usable answer."
             if dropped.get("invalid")
             else "The case's claims do not answer this question."
+            if not kept
+            else f"The model returned no answer over {len(kept)} claims and passages "
+            "that bear on the question. Ask again or ask it another way."
         )
     return await read.store(
         c,
@@ -291,7 +315,8 @@ async def ask(c) -> str:
             "question": question,
             "sentences": sentences,
             "screened": len(case.claims) - unread,
-            "kept": len(kept),
+            "kept": len(kept) - len(passages),
+            "passages": len(passages),
             "direct": len(direct),
             "unread": unread,
             "over": over,
@@ -358,7 +383,67 @@ async def _case(db, investigation: str) -> read.Case:
                 sensitive=case.docs[here]["sensitive"] or case.docs[there]["sensitive"],
             )
         )
+    src = mfilter.source(SearchChunk.blob_sha256).label("src")
+    chunks = (
+        await db.execute(
+            select(SearchChunk, src)
+            .where(
+                mfilter.blob_clause(
+                    {"investigation": investigation, "time": None},
+                    SearchChunk.blob_sha256,
+                ),
+                available(src),
+            )
+            .order_by(src, SearchChunk.start)
+        )
+    ).all()
+    missing = {sha for _, sha in chunks} - set(case.docs)
+    ctx = await mdata.Context.load(db, blobs=missing)
+    for sha in missing:
+        case.docs[sha] = ctx.doc(sha) | {"mime": ""}
+    case.passages = [
+        read.Claim(
+            id=uuid.uuid5(PASSAGE_ID, f"{ch.blob_sha256}:{ch.start}"),
+            subject=f"blob:{sha}",
+            person=None,
+            prop="passage",
+            text=ch.text,
+            lo=None,
+            hi=None,
+            source=sha,
+            span_blob=ch.blob_sha256,
+            span={"start": ch.start, "end": ch.end},
+            tier=Tier.UNCONFIRMED,
+            sensitive=case.docs[sha]["sensitive"],
+        )
+        for ch, sha in chunks
+    ]
     return case
+
+
+def pick(passages: list, kept: list) -> list:
+    """The passages an answer reads: every one when they fit PASSAGE_CHARS, else
+    those around the kept claims first, then the rest in file order; in file order.
+    Ordinary files only: the leak check knows a sensitive file's personal values by
+    its claims, so its words could reach a sentence citing an ordinary claim."""
+    passages = [x for x in passages if not x.sensitive]
+    if sum(len(x.text) for x in passages) <= PASSAGE_CHARS:
+        return passages
+
+    def near(x) -> bool:
+        return any(
+            c.span_blob == x.span_blob
+            and (c.span or {}).get("start", -1) < x.span["end"]
+            and (c.span or {}).get("end", -1) > x.span["start"]
+            for c in kept
+        )
+
+    out, size = [], 0
+    for x in sorted(passages, key=lambda x: not near(x)):
+        if size + len(x.text) <= PASSAGE_CHARS:
+            out.append(x)
+            size += len(x.text)
+    return sorted(out, key=lambda x: (x.source, x.span["start"]))
 
 
 async def queue(db, investigation: str, user_id: int, question: str, model: str) -> Run:
@@ -396,7 +481,7 @@ async def show(db, user, investigation: str) -> dict:
             continue
         out = read.read_output(await db.get(Blob, run.output_hash))
         case = case or await _case(db, investigation)
-        by_id = {str(x.id): x for x in case.claims}
+        by_id = {str(x.id): x for x in case.claims + case.passages}
         shown = []
         for s in out["sentences"]:
             claims = [by_id[i] for i in s["claims"] if i in by_id]
@@ -417,7 +502,7 @@ async def show(db, user, investigation: str) -> dict:
                     }
                 )
                 continue
-            shown += s["claims"]
+            shown += [str(x.id) for x in claims if x.prop != "passage"]
             item["sentences"].append(
                 {
                     "text": s["text"],
@@ -428,7 +513,9 @@ async def show(db, user, investigation: str) -> dict:
                             "person": people.pid(x.subject) if x.person else None,
                             "name": case.name(x.person) if x.person else None,
                             "field": read.label(x.prop),
-                            "value": x.text,
+                            "value": x.text
+                            if x.prop != "passage" or len(x.text) <= 280
+                            else x.text[:280].rsplit(" ", 1)[0] + " …",
                             "when": read.when(x.lo, x.hi),
                             "source": case.docs[x.source]["title"],
                             "decided": x.tier == Tier.ACCEPTED,
