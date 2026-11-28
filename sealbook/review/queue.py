@@ -153,34 +153,42 @@ class People:
         }
 
 
+def _open(investigation: str | None):
+    """Open claims in no order. A first-pass line is decided with its item's pass, a
+    same-event link with its group in Discover; neither is listed twice."""
+    return (
+        select(Statement.id)
+        .join(StatementTier, StatementTier.statement_id == Statement.id)
+        .join(Payload, Payload.commitment == Statement.commitment)
+        .where(
+            StatementTier.tier == Tier.UNCONFIRMED,
+            Statement.prop.not_in(HIDDEN | ASSESSED_PROPS | {Prop.FINDING}),
+            ~(
+                (Statement.prop == Prop.RELATION)
+                & (Payload.value["kind"].astext == "same_event")
+            ),
+            mfilter.statement_clause({"investigation": investigation, "time": None}),
+        )
+    )
+
+
+async def open_count(db, investigation: str | None) -> int:
+    """How many claims are open, up to LIMIT. Unsorted: the order by last use costs
+    a scan of every access record per claim (1.8 s of To do's 2 s, 2026-11-28)."""
+    q = select(func.count()).select_from(_open(investigation).limit(LIMIT).subquery())
+    return await db.scalar(q)
+
+
 async def ids(db, user, box: str, investigation: str | None) -> list[uuid.UUID]:
     """Statement ids in one box, in the order the list shows them before the client
     sorts by due date."""
     if box not in BOXES:
         raise ValueError(f"box is one of {', '.join(BOXES)}")
-    case = mfilter.statement_clause({"investigation": investigation, "time": None})
     pending = StatementTier.tier.in_(PENDING)
     if box == "open":
         used = data._used()
-        # A first-pass line is decided with its item's pass, a same-event link with
-        # its group in Discover; neither is listed twice.
-        q = (
-            select(Statement.id)
-            .join(StatementTier, StatementTier.statement_id == Statement.id)
-            .join(Payload, Payload.commitment == Statement.commitment)
-            .where(
-                StatementTier.tier == Tier.UNCONFIRMED,
-                Statement.prop.not_in(HIDDEN | ASSESSED_PROPS | {Prop.FINDING}),
-                ~(
-                    (Statement.prop == Prop.RELATION)
-                    & (Payload.value["kind"].astext == "same_event")
-                ),
-                case,
-            )
-            .order_by(used.is_(None), Statement.recorded_at)
-            .limit(LIMIT)
-        )
-        return list(await db.scalars(q))
+        q = _open(investigation).order_by(used.is_(None), Statement.recorded_at)
+        return list(await db.scalars(q.limit(LIMIT)))
     target = Statement.__table__.alias("target")
     req = (
         select(target.c.id, Statement.recorded_at)
@@ -213,7 +221,9 @@ async def ids(db, user, box: str, investigation: str | None) -> list[uuid.UUID]:
     if box == "mine":
         keep = keep.where(pending)
     if investigation:
-        keep = keep.where(case)
+        keep = keep.where(
+            mfilter.statement_clause({"investigation": investigation, "time": None})
+        )
     kept = set(await db.scalars(keep))
     return sorted(kept, key=lambda i: found[i], reverse=True)
 
