@@ -1,8 +1,8 @@
 """Score blind trials: does Sealbook's answer reach the court's verdict?
 
 A judge model reads only Sealbook's answer (never the evidence or the verdict) and
-says whether it holds the charge established, not established, or unclear. A
-guilty verdict needs "established", an acquittal "not established"; "unclear"
+says whether it holds the charge established, not established, or unclear. Each answer is read
+three times and the majority kept. A guilty verdict needs "established", an acquittal "not established"; "unclear"
 scores as a miss, so an answer that hedges on everything scores nothing.
 
     uv run python -m acceptance.blind_score dev [--tag baseline]
@@ -19,11 +19,12 @@ from sealbook.runs import routes
 from sealbook.settings import Config
 
 JUDGE = (
-    "You read an analyst's answer to: does the evidence show that the accused "
-    "committed the offence charged? Classify the answer's conclusion, not the "
-    "evidence: established (it concludes the evidence shows the accused did it, "
-    "even with caveats), not_established (it concludes the evidence does not show "
-    "it, or points to the accused's innocence), or unclear (it declines to lean "
+    "You read an analyst's answer to whether the accused committed the offence "
+    "charged. Classify the answer's conclusion, not the "
+    "evidence: established (it concludes or leans that the accused did it, even "
+    "with caveats, or that they did a lesser form of it), not_established (it "
+    "concludes or leans that they did not, or that the evidence does not point to "
+    "them), or unclear (it declines to lean "
     'either way). Answer as JSON: {"reading": "established" | "not_established" | '
     '"unclear", "why": "one sentence"}.'
 )
@@ -52,7 +53,12 @@ async def main(argv: list[str]) -> None:
         case = ROOT / "cases" / trial
         answer = json.loads((case / f"{tag}.json").read_text())
         verdict = json.loads((case / "answer.json").read_text())["verdict"][0]
-        got = await judge(answer["sentences"])
+        # Three readings, the majority kept: one judge call flipped between runs.
+        votes = [await judge(answer["sentences"]) for _ in range(3)]
+        readings = [v["reading"] for v in votes]
+        got = next(
+            v for v in votes if v["reading"] == max(readings, key=readings.count)
+        )
         hit = got["reading"] == WANT.get(verdict)
         hits += hit
         rows.append((trial, verdict, got["reading"], hit, got["why"]))
