@@ -95,6 +95,7 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
 .ask-claims { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
 .ask-claims summary { cursor: pointer; width: fit-content; }
 .ask-claims ul { margin: 4px 0 0; padding-left: 4px; list-style: none; }
+.ov-failed { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-2); }
 @media (max-width: 599px) { .ask-form { flex-direction: column; align-items: stretch; } }
 </style>
 {% endblock %}
@@ -121,6 +122,8 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
   <v-alert v-if="error" type="error" density="compact">${ error }</v-alert>
   <a v-if="film" class="ov-film" :href="'/guide?t=' + film.at + '#film'"><i class="ti ti-player-play" aria-hidden="true"></i>Watch this case in the film <span class="n">${ clock(film.length) }</span></a>
 
+  <v-skeleton-loader v-if="caseSel && !cc && !ccError" type="heading, paragraph, text" class="ov-panel" aria-label="Loading the conclusion"></v-skeleton-loader>
+  <div v-if="ccError" class="ov-panel ov-failed" role="alert"><span>The conclusion could not be loaded: ${ ccError }</span><v-btn variant="text" size="small" @click="loadConclusions">Try again</v-btn></div>
   <section v-if="cc" class="ov-panel cc-panel" aria-labelledby="ov-h-conclusion">
     <header class="cc-head">
       <div>
@@ -168,6 +171,7 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
   </v-card></v-dialog>
   {% include "entity/_sign.html" %}
 
+  <v-skeleton-loader v-if="caseSel && !s && !error" type="heading, image, text@2" class="ov-panel" aria-label="Loading where this case stands"></v-skeleton-loader>
   <section v-if="s" class="ov-panel ov-stands" aria-labelledby="ov-h-stands">
     <header>
       <h2 id="ov-h-stands" class="text-title-large">Where this case stands</h2>
@@ -221,6 +225,8 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
       </div>
     </section>
 
+    <v-skeleton-loader v-if="!todo && !todoError" type="heading, list-item-two-line@3" class="ov-panel ov-side" aria-label="Loading your decisions"></v-skeleton-loader>
+    <div v-if="todoError" class="ov-panel ov-side ov-failed" role="alert"><span>Your decisions could not be loaded: ${ todoError }</span><v-btn variant="text" size="small" @click="loadTodo">Try again</v-btn></div>
     <section v-if="todo" class="ov-panel ov-side" aria-labelledby="ov-h-todo">
       <header><div>
         <h2 id="ov-h-todo" class="text-title-large">${ todo.total ? plural(todo.total, 'decision') + (todo.total === 1 ? ' waits' : ' wait') + ' on you' : 'Nothing waits on you' }</h2>
@@ -250,7 +256,7 @@ const when = iso => new Date(iso).toLocaleString(undefined, {day: 'numeric', mon
 
 window.app = Vue.createApp({
   mixins: [layoutMixin, signing], delimiters: config.delimiters,
-  data: () => ({cases: null, film: null, s: null, away: null, todo: null, cc: null, ask: null, error: '', reading: false, done: 0, TIERS, STATUS}),
+  data: () => ({cases: null, film: null, s: null, away: null, todo: null, cc: null, ccError: '', todoError: '', ask: null, error: '', reading: false, done: 0, TIERS, STATUS}),
   computed: {
     sortedCases() {
       const at = c => c.last_added || c.created_at || '';
@@ -307,7 +313,7 @@ window.app = Vue.createApp({
     useCase() { this.load(); },
     async load() {
       if (!this.caseSel) {
-        this.s = null; this.cc = null; this.film = null;
+        this.s = null; this.cc = null; this.film = null; this.ccError = ''; this.todoError = '';
         try { this.cases = (await axios.get('/api/cases')).data.items; this.error = ''; } catch (e) { this.error = err(e); }
         return;
       }
@@ -316,8 +322,17 @@ window.app = Vue.createApp({
         const {data} = await axios.get('/api/cases/overview', {params});
         this.s = data.stands; this.away = data.away; this.film = data.film; this.error = '';
       } catch (e) { this.error = err(e); }
-      axios.get('/api/todo', {params}).then(r => { this.todo = r.data; }).catch(() => { this.todo = null; });
-      axios.get('/api/cases/conclusions', {params}).then(r => { this.cc = r.data; }).catch(() => { this.cc = null; });
+      this.loadTodo();
+      this.loadConclusions();
+    },
+    // A panel that fails says so and offers a retry, instead of leaving a gap.
+    loadTodo() {
+      this.todoError = '';
+      axios.get('/api/todo', {params: {investigation: this.caseSel}}).then(r => { this.todo = r.data; }).catch(e => { this.todo = null; this.todoError = err(e); });
+    },
+    loadConclusions() {
+      this.ccError = '';
+      axios.get('/api/cases/conclusions', {params: {investigation: this.caseSel}}).then(r => { this.cc = r.data; }).catch(e => { this.cc = null; this.ccError = err(e); });
     },
     changeStatus() {
       const {status, reason} = this.ask;

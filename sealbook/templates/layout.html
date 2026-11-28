@@ -175,7 +175,8 @@
         <header v-if="caseTab" class="case-head">
             <div class="case-title">
                 <div>
-                    <h1 class="text-title-large">${ caseSel ? caseName(caseSel) : 'All cases' }</h1>
+                    <v-skeleton-loader v-if="caseSel && !caseNamesLoaded" type="heading" max-width="360" class="bg-transparent" aria-label="Loading the case"></v-skeleton-loader>
+                    <h1 v-else class="text-title-large">${ caseSel ? caseName(caseSel) : 'All cases' }</h1>
                     <p v-if="caseInfo?.description">${ caseInfo.description }</p>
                     <p v-if="caseFacts" class="case-facts">${ caseFacts }</p>
                 </div>
@@ -272,6 +273,8 @@
                 caseList: [],
                 caseDetails: [],
                 caseNames: {},
+                // Until the names arrive the header waits instead of showing a case's slug.
+                caseNamesLoaded: false,
                 shellQ: new URLSearchParams(location.search).get('q') || '',
                 palOpen: false,
                 palQ: '',
@@ -546,7 +549,7 @@
             this._connectWs();
             this.loadNavCounts();
             this.loadRecord();
-            if (canRead) axios.get('/api/monitor/investigations').then(r => { this.caseList = r.data.items; this.caseNames = r.data.names; });
+            if (canRead) axios.get('/api/monitor/investigations').then(r => { this.caseList = r.data.items; this.caseNames = r.data.names; }).finally(() => { this.caseNamesLoaded = true; });
             if (canRead && this.caseTab) axios.get('/api/cases').then(r => { this.caseDetails = r.data.items; }).catch(() => {});
             {% endif %}
         },
