@@ -506,10 +506,17 @@ async def place(db, user, place_id: uuid.UUID, f: dict) -> dict:
         )
     ).all()
     nearby = await _place_rows(db, [i for i, _ in near])
+    # Inside a case, its own incidents only, as the Places tab counts them.
+    mine = (
+        {i["id"] for i in await findings.incidents(db, f["investigation"])}
+        if f["investigation"]
+        else None
+    )
     incidents = [
         _incident_row(i, f"occurred here, {data.when(*_window(i)) or 'undated'}")
         for i in await stories.incidents(db, groups)
         if any(x["id"] == str(p.id) for x in i["places"])
+        and (mine is None or i["id"] in mine)
     ]
     ref = str(p.id)
     finds = [

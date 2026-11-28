@@ -381,6 +381,10 @@ class StoryTest(unittest.IsolatedAsyncioTestCase):
             await client.get("/api/places/table?investigation=case-other")
         ).get_json()
         assert other == {"items": [], "total": 0}
+        page = await (
+            await client.get(f"/api/places/{self.place}?investigation=case-other")
+        ).get_json()
+        assert page["relations"]["incidents"] == []
         [u] = (await (await client.get("/api/places/unresolved")).get_json())["items"]
         assert u["count"] == 1 and u["name"] == "الفرع 999"
 
