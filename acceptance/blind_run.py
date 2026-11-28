@@ -18,9 +18,15 @@ from sqlalchemy import func, select
 
 from acceptance.blind_trials import ROOT
 
+# v1 asked whether the evidence "shows" the accused did it; the app held out for
+# direct proof, as a reading should, and leaned on nothing circumstantial (2 of 6
+# development trials, both acquittals). v2 asks what an investigator weighs: which
+# way the evidence leans and how strongly, as a court weighs circumstantial proof.
 QUESTION = (
-    "Does the evidence show that the accused committed the offence charged? Say what "
-    "supports it, what cuts against it, and what is missing."
+    "Weighing direct and circumstantial evidence as an investigator would, is it "
+    "more likely than not that the accused committed the offence charged? Give your "
+    "leaning and how strong it is, the evidence it rests on, what cuts against it, "
+    "and what would change it."
 )
 
 
