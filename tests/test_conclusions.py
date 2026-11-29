@@ -873,6 +873,16 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                 self.seed.credential_id,
                 self.seed.cose,
             )
+            # A review undone on a cited claim ships with its undo.
+            claim = self.claims[("vendors", Prop.NAME)]
+            rejected = await seed.review(self.human, claim, "reject", "misread")
+            undone = await seed.review(
+                self.human, rejected, None, "undo", prop=Prop.RETRACTION
+            )
+            await s.flush()
+            rows = await packages.collect(s, brief, opening)
+            ids = {st.id for st in rows["statements"]}
+            self.assertTrue({rejected.id, undone.id} <= ids)
             await seed.review(self.human, self.link, "reject", "two people")
             await s.flush()
             opening = await packages.case_conclusions(s, brief)

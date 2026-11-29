@@ -266,6 +266,22 @@ async def collect(
             )
         ).scalars()
     )
+    # An undone review ships with its undo, or the package shows a decision the
+    # record withdrew.
+    if decided := [
+        f"statement:{s.id}"
+        for s in statements
+        if s.prop in (Prop.REVIEW, Prop.ATTEST) and s.id not in cited
+    ]:
+        statements += list(
+            await db.scalars(
+                select(Statement)
+                .where(
+                    Statement.subject.in_(decided), Statement.prop == Prop.RETRACTION
+                )
+                .order_by(Statement.recorded_at)
+            )
+        )
     shas = {s.span_blob for s in statements if s.span_blob} | {
         s.subject.removeprefix("blob:")
         for s in statements
