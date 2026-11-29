@@ -104,8 +104,8 @@ async def agents(s, batch, investigation, owner):
     if missing():
         await brief.queue(s, batch, owner, read.RULES)
     else:
-        await linker.queue(
+        linked = await linker.queue(
             s, investigation, owner, Config.AGENT_MODEL, f"batch:{batch}"
         )
-        await brief.queue(s, batch, owner, Config.AGENT_MODEL)
+        await brief.queue(s, batch, owner, Config.AGENT_MODEL, after=linked.id)
     await s.commit()

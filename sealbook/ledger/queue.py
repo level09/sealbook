@@ -14,6 +14,8 @@ from sealbook.settings import Config
 # A model call must end inside its run's lease, or another worker reclaims the run
 # and calls again.
 LEASE = timedelta(seconds=max(300, Config.ROUTE_LOCAL_TIMEOUT + 60))
+# A run whose inputs name an "after" run waits until that one is done or failed: with
+# two runners, the batch brief started beside the linker and missed its links.
 # Search indexing waits behind reads, so what a person just added is read first
 # even when a case's whole archive is queued for indexing.
 BACKGROUND = ["embed", "embed_actor", "index", "match", "discover"]
@@ -27,6 +29,11 @@ _CLAIM = text(
         where ((status = 'queued' and available_at <= now())
             or (status = 'running' and lease_until < now()))
           and (cardinality(cast(:tools as text[])) = 0 or tool = any(cast(:tools as text[])))
+          and not exists (
+            select 1 from run before
+            where before.id::text = run.inputs->>'after'
+              and before.status in ('queued', 'running')
+          )
         order by tool = any(cast(:background as text[])), available_at
         for update skip locked
         limit 1

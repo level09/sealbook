@@ -826,12 +826,12 @@ async def invisible(db, sections: dict) -> set[str]:
 # --- queue and read -----------------------------------------------------------------
 
 
-async def queue(db, batch: str, user_id: int, model: str) -> Run:
+async def queue(db, batch: str, user_id: int, model: str, after=None) -> Run:
+    """`after`: a run the brief waits for, the linker whose links it names."""
     # Rules call no model; they run on this server.
     route = "local" if model == read.RULES else None
-    return await read.new_run(
-        db, TOOL, AGENT, user_id, model, {"batch": batch}, route=route
-    )
+    inputs = {"batch": batch} | ({"after": str(after)} if after else {})
+    return await read.new_run(db, TOOL, AGENT, user_id, model, inputs, route=route)
 
 
 def _cost(run: Run, out: dict | None) -> dict:

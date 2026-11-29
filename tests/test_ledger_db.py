@@ -285,6 +285,32 @@ class LedgerDbTest(LedgerDbCase):
             self.assertEqual(first.tool, read)
             await s.rollback()
 
+    async def test_a_run_waits_for_the_run_it_names_after(self):
+        """The brief names the linker: a second runner must not take it first."""
+        first, then = f"q-{uuid.uuid4().hex}", f"q-{uuid.uuid4().hex}"
+        async with self.Session() as s, s.begin():
+            linker = Run(principal_id=self.agent.id, tool=first)
+            s.add(linker)
+            await s.flush()
+            s.add(
+                Run(
+                    principal_id=self.agent.id,
+                    tool=then,
+                    inputs={"after": str(linker.id)},
+                )
+            )
+        async with self.Session() as s:
+            await s.begin()
+            self.assertIsNone(await queue.claim(s, [then]))
+            self.assertEqual((await queue.claim(s, [first])).tool, first)
+            # Still running: the brief waits.
+            self.assertIsNone(await queue.claim(s, [then]))
+            linker = await s.scalar(select(Run).where(Run.tool == first))
+            linker.status = "done"
+            await s.flush()
+            self.assertEqual((await queue.claim(s, [then])).tool, then)
+            await s.rollback()
+
 
 if __name__ == "__main__":
     unittest.main()
