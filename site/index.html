@@ -50,7 +50,7 @@
         <li><a href="#opening">The film</a></li>
         <li><a href="#how">How it works</a></li>
         <li><a href="#cases">Four cases</a></li>
-        <li><a href="#work">Six jobs, in the app</a></li>
+        <li><a href="#work">Seven jobs, in the app</a></li>
         <li><a href="#decide">What a person decides</a></li>
       </ol>
     </li>
@@ -86,8 +86,8 @@
 <section class="link" id="opening" data-signer="editor">
   <div class="hero-split">
   <div class="copy hero-copy">
-    <h1><span class="h1-line">Superintelligence for every investigation.</span> <span class="h1-line">A human on every verdict.</span></h1>
-    <p class="lede">Sealbook is an app for investigators, journalists, lawyers and researchers with more evidence than they can read. Its models read every file at a scale no team can match, propose the connections a careful reader would miss and show where each one came from. <span class="tamper-word">You</span> check, correct and sign: nothing becomes fact until you do, and the sealed record lets a court check later that not one word changed.</p>
+    <h1><span class="h1-line">Every file read.</span> <span class="h1-line">A human on every verdict.</span></h1>
+    <p class="lede">Sealbook is an app for investigators, journalists, lawyers and researchers with more evidence than they can read. Its models read every file and propose the connections, each pinned to where it came from. <span class="tamper-word">You</span> check and sign: nothing becomes fact until you do, and the sealed record shows years later that not one word changed.</p>
     <div class="hero-actions"><a class="act-primary" href="#how">How it works</a><a class="act-source" href="#invite">Request a pilot</a></div>
   </div>
   <figure class="walkthrough" id="film">
@@ -169,7 +169,7 @@
 </div>
 
 <div class="part work" id="work">
-  <h2>Six jobs, by hand and in the app</h2>
+  <h2>Seven jobs, by hand and in the app</h2>
   <p>Every picture below is Sealbook itself, open on one of the four cases above. Hatched violet is what the AI proposes; green is what a person signed. Nothing turns green on its own.</p>
   <ol class="jobs">
     <li class="task">
@@ -251,6 +251,20 @@
     </li>
     <li class="task">
       <div class="task-text">
+        <h3>Work through a review list</h3>
+        <dl>
+          <div><dt>By hand</dt><dd>A spreadsheet of files to check, a second window to open each one, and a pencil mark to remember where you stopped.</dd></div>
+          <div><dt>In Sealbook</dt><dd>Open the first item on To do and the page says where it sits in the list, what to do with it and what comes next. Sign, press Next, and the case stays in view the whole way.</dd></div>
+        </dl>
+        <a class="task-case" href="cases/four-names.html">One man, four names</a>
+      </div>
+      <figure class="shot">
+        <img src="media/app/worklist.webp" width="1230" height="200" loading="lazy" alt="A source page inside the case One man, four names, under its Sources tab, with a bar reading To do, 3 of 50, read for you: check the first pass against the source, then sign it, and Previous and Next">
+        <figcaption>Item 3 of 50, with the task and the way on.</figcaption>
+      </figure>
+    </li>
+    <li class="task">
+      <div class="task-text">
         <h3>Add what the AI missed</h3>
         <dl>
           <div><dt>By hand</dt><dd>Retype the passage into a form and hope the reference survives.</dd></div>
@@ -265,7 +279,7 @@
       </figure>
     </li>
   </ol>
-  <p class="fine">Screens from the app on the synthetic cases, captured on 25 and 29 November 2026. Names, places and records in them are invented.</p>
+  <p class="fine">Screens from the app on the synthetic cases, captured on 25, 29 and 30 November 2026. Names, places and records in them are invented.</p>
 </div>
 
 <section class="link" id="decide" data-signer="reviewer">
@@ -317,14 +331,13 @@
     <p>Every hour that code goes to three independent witnesses: OpenTimestamps calendars, an RFC 3161 timestamp authority and a copy held by a partner. Anyone can later check your findings against any of them. They do not need to trust you, and they do not need to trust us.</p>
     <p class="why"><b>Prove one finding without handing over the rest.</b> A prosecutor given one statement can check it against the code with a short list of fingerprints, offline, without seeing anything else in the archive.</p>
     <details class="how"><summary>How it works</summary>
-      <p>The seals are SHA-256 hashes. Pairs of them are hashed together, level by level, into a Merkle tree, and the last hash left is the root. An exported package carries, for each cited statement, only the sibling hashes on its path to the root, and the open source verifier rebuilds the root from those.</p>
-      <p>Statements are grouped into Merkle batches. One root stands for the whole batch, and any change to any statement changes the root. An hourly job closes a batch and sends its root to OpenTimestamps calendars, to an RFC 3161 timestamp authority and to partner-held copies, and a check command holds the database to those receipts. An exported package of cited findings carries the receipts and can be verified offline with the open source verifier.</p>
+      <p>The seals are SHA-256 hashes. Each hour the new ones are hashed together in pairs, level by level, into a Merkle tree whose last hash, the root, stands for the whole batch: any change to any statement changes it. The root goes to OpenTimestamps calendars, an RFC 3161 timestamp authority and partner-held copies, and a check command holds the database to those receipts. An exported package carries the receipts and, for each cited statement, only the sibling hashes on its path to the root, so the open source verifier rebuilds the root offline.</p>
       <p>Those receipt and partner paths are implemented, but this is not a configured or certified deployment. An OpenTimestamps receipt here is a calendar commitment: upgrading it to a Bitcoin block attestation is not built yet. Every model run is sealed the same way, with the tool, the model that served it and its parameters. Erasure removes a person's values from views and search while the chain still verifies. It excludes access; it does not physically delete stored bytes.</p>
     </details>
   </div>
   <ol class="witnesses" aria-label="Where each batch root is sent, every hour">
     <li><span class="w-n">Witness 1</span><b>OpenTimestamps</b><p>Public calendars return a receipt for the root.</p><code>.ots receipt</code></li>
-    <li><span class="w-n">Witness 2</span><b>RFC 3161 timestamp authority</b><p>A signed timestamp over the root, checked against a pinned signer certificate.</p><code>.tsr receipt</code></li>
+    <li><span class="w-n">Witness 2</span><b>RFC 3161 timestamp authority</b><p>A signed timestamp over the root, checked against the signer certificate you pin.</p><code>.tsr receipt</code></li>
     <li><span class="w-n">Witness 3</span><b>Partner archive</b><p>A copy of the root, kept somewhere you do not control.</p><code>.root file</code></li>
   </ol>
   <figure class="diagram" data-diagram="proof"></figure>
@@ -343,6 +356,7 @@
     <div><dt>Speech</dt><dd>A sensitive recording is transcribed on the server that holds it. An ordinary one goes to a hosted transcriber on a zero-retention route, or stays on your server too if you turn that off.</dd></div>
     <div><dt>Maps</dt><dd>The app serves its own basemap, so no map request leaves your server.</dd></div>
     <div><dt>Every model run</dt><dd>Sealed with the tool, the model that served it and its parameters, so a reading can be traced years later.</dd></div>
+    <div><dt>What left</dt><dd>A page in the app, What left this server, lists what went out and to which service.</dd></div>
     <div><dt>This site</dt><dd>No third-party requests and no analytics.</dd></div>
   </dl>
 </div>
