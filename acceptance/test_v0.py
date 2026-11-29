@@ -877,10 +877,14 @@ class V0Acceptance(unittest.IsolatedAsyncioTestCase):
         )
         on_track = {i for step in view["track"]["steps"] for i in step["ids"]}
         self.assertIn(last_seen, on_track)
-        untouched = next(i for i in before if i in unused and i not in on_track)
-        self.assertLess(before.index(untouched), before.index(last_seen))
         cards = (await self.panels())["queue"]
         ids = [c["id"] for c in cards]
+        # The view also marks P1's other claims used, so the card to compare is one
+        # that was older than the transfer and is still unused after the view.
+        still = {c["id"] for c in cards if not c["used"]}
+        untouched = next(
+            i for i in before[: before.index(last_seen)] if i in unused & still
+        )
         self.assertLess(ids.index(last_seen), ids.index(untouched))
         used = [c["used"] for c in cards]
         self.assertEqual(used, sorted(used, reverse=True))
