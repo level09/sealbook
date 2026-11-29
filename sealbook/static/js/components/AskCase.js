@@ -41,7 +41,7 @@ export const AskCase = {
     // them: a sentence shows numbers, and the list under the answer shows titles.
     sources(q) {
       const m = new Map();
-      for (const c of q.sentences.flatMap(s => s.claims)) if (!m.has(c.href)) m.set(c.href, {href: c.href, title: c.source, n: m.size + 1});
+      for (const c of [...q.sentences, ...(q.settle || [])].flatMap(s => s.claims)) if (!m.has(c.href)) m.set(c.href, {href: c.href, title: c.source, n: m.size + 1});
       return m;
     },
     refs(q, claims) { const m = this.sources(q); return [...new Set(claims.map(c => c.href))].map(h => m.get(h)); },
@@ -90,6 +90,10 @@ export const AskCase = {
           </li>
         </ol>
         <p v-else class="ov-muted">{{ q.outcome?.reason || 'No answer.' }}</p>
+        <section v-if="(q.settle || []).some(x => x.text)" class="ask-settle" :aria-label="'What would settle it'">
+          <h4>What would settle it</h4>
+          <ul><li v-for="(x, j) in q.settle.filter(x => x.text)" :key="j"><span dir="auto">{{ x.text }}</span><sup class="ask-refs"><a v-for="g in refs(q, x.claims)" :key="g.href" :href="g.href" :title="g.title" :aria-label="'Source ' + g.n + ': ' + g.title">{{ g.n }}</a></sup></li></ul>
+        </section>
         <ol v-if="q.sentences.some(s => s.text && s.claims.length)" class="ask-sources" aria-label="Sources">
           <li v-for="g in sources(q).values()" :key="g.href"><span class="ask-n">{{ g.n }}</span><a :href="g.href" dir="auto">{{ g.title }}</a></li>
         </ol>

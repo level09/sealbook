@@ -29,7 +29,7 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-7"
+VERSION = "ask-10"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -92,10 +92,7 @@ ANSWER = (
     "whose field is passage is a stretch of a source in its own words: use it for "
     "what the other claims miss, such as what someone said, did or saw, how far a "
     "witness can be believed, or an account that cuts the other way, and cite it "
-    "like any claim; where a claim says the same, cite the claim. Weigh support "
-    "by independent sources, not by how many claims: several claims from one "
-    "source are one source, and each group in copies is one source, copies of one "
-    "recording. Write two "
+    "like any claim; where a claim says the same, cite the claim. Write two "
     "to six short plain sentences, and cite in claims "
     "every handle a sentence rests on. Say what the sources say, not what is "
     "true: 'Two sources place Dale Corrin at the Crown and Anchor on 14 March.' "
@@ -128,13 +125,34 @@ SCHEMA = {
         }
     },
 }
+# What would tell the leading account from its rival: the one part of a competing
+# accounts trial worth keeping (agent-eval, 2026-11-25), and ACH's diagnosticity.
+# Its own call after the answer: asked inside the answer call, it moved the answers
+# themselves (blind trials AUC 0.69 against 0.79, 2026-11-29).
+SETTLE = 3
+SETTLE_ASK = (
+    "An analyst asked a question about the case and got the answer given. When "
+    "the answer turns on accounts that disagree or on a gap, give up to three "
+    "checks that would tell the leading account from its strongest rival: a named "
+    "record, person, time or place to check and what each account predicts it "
+    "shows, each citing in claims the handles it would test. Give none when "
+    "nothing is in doubt. Never put handles in text. " + read.DATA_ONLY
+)
+SETTLE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["settle"],
+    "properties": {"settle": SCHEMA["properties"]["sentences"]},
+}
 
 
-def validate(answer, claims, h, case_claims) -> tuple[list, dict]:
+def validate(
+    answer, claims, h, case_claims, key="sentences", limit=SENTENCES
+) -> tuple[list, dict]:
     dropped = {"uncited": 0, "unknown": 0, "text": 0, "leak": 0}
     allowed = {c.id for c in claims}
     out = []
-    for item in (answer or {}).get("sentences", [])[:SENTENCES]:
+    for item in (answer or {}).get(key, [])[:limit]:
         ids = [h.ref.get(x) for x in item["claims"]]
         if not ids:
             dropped["uncited"] += 1
@@ -171,7 +189,7 @@ def fixed_answer(p: dict) -> dict:
                 "claims": m["claims"],
             }
             for m in found
-        ]
+        ],
     }
 
 
@@ -189,7 +207,7 @@ async def ask(c) -> str:
         )
     case = await _case(c.s, investigation)
     c.run.prompt_hash = read.prompt_hash(
-        VERSION, SCREEN, ANSWER, AGAIN, SCREEN_SCHEMA, SCHEMA
+        VERSION, SCREEN, ANSWER, AGAIN, SETTLE_ASK, SCREEN_SCHEMA, SCHEMA, SETTLE_SCHEMA
     )
     if c.run.model_requested == read.FIXED:
         c.run.inputs = {**c.run.inputs, "demo": read.note("an answer")}
@@ -198,7 +216,9 @@ async def ask(c) -> str:
     cost = {"seconds": 0.0, "prompt_tokens": 0, "completion_tokens": 0}
     unread = 0
 
-    async def call(name, system, claims, schema, fixed, check, reasoning=None):
+    async def call(
+        name, system, claims, schema, fixed, check, reasoning=None, extra=None
+    ):
         here = {x.person for x in claims}
         p = {
             "question": question,
@@ -221,9 +241,7 @@ async def ask(c) -> str:
                 for a, b in apart
                 if {a, b} <= here and names.get(a) and names.get(b)
             ],
-            # Files a reviewer confirmed as one recording: one source.
-            "copies": copies(claims),
-        }
+        } | (extra or {})
         got = await read.ask(c, name, system, p, schema, fixed, check, reasoning)
         raw.append(got["raw"])
         for k in cost:
@@ -231,12 +249,6 @@ async def ask(c) -> str:
         if not got["valid"]:
             dropped["invalid"] = dropped.get("invalid", 0) + 1
         return got["answer"]
-
-    def copies(claims) -> list:
-        groups = {}
-        for sha in dict.fromkeys(x.source for x in claims):
-            groups.setdefault(case.origin(sha), []).append(case.docs[sha]["title"])
-        return [g for g in groups.values() if len(g) > 1]
 
     # One label per person: two people with one name would read as one, since the
     # same about means one person. A repeated name gets a number, first seen first.
@@ -313,6 +325,19 @@ async def ask(c) -> str:
             dropped[k] = dropped.get(k, 0) + n
         if sentences or got is None or got.get("sentences"):
             break
+    settle = []
+    if sentences:
+        got = await call(
+            "ask_settle",
+            SETTLE_ASK,
+            kept,
+            SETTLE_SCHEMA,
+            lambda p: {"settle": []},
+            lambda a: validate(a, kept, h, case.claims, "settle", SETTLE)[1],
+            ANSWER_REASONING,
+            {"answer": [x["text"] for x in sentences]},
+        )
+        settle = validate(got, kept, h, case.claims, "settle", SETTLE)[0]
     reason = None
     if not sentences:
         reason = (
@@ -332,6 +357,7 @@ async def ask(c) -> str:
             "investigation": investigation,
             "question": question,
             "sentences": sentences,
+            "settle": settle,
             "screened": len(case.claims) - unread,
             "kept": len(kept) - len(passages),
             "passages": len(passages),
@@ -495,6 +521,7 @@ async def show(db, user, investigation: str) -> dict:
             "status": run.status,
             "at": run.created_at.isoformat(),
             "sentences": [],
+            "settle": [],
             "outcome": None,
             "demo": False,
         }
@@ -505,7 +532,7 @@ async def show(db, user, investigation: str) -> dict:
         case = case or await _case(db, investigation)
         by_id = {str(x.id): x for x in case.claims + case.passages}
         shown = []
-        for s in out["sentences"]:
+        for key, s in [(k, s) for k in ("sentences", "settle") for s in out.get(k, [])]:
             claims = [by_id[i] for i in s["claims"] if i in by_id]
             if len(claims) != len(s["claims"]):
                 continue
@@ -513,7 +540,7 @@ async def show(db, user, investigation: str) -> dict:
                 {x.source for x in claims if x.sensitive and not granted(x.source)}
             )
             if hidden:
-                item["sentences"].append(
+                item[key].append(
                     {
                         "text": None,
                         "locked": [
@@ -525,7 +552,7 @@ async def show(db, user, investigation: str) -> dict:
                 )
                 continue
             shown += [str(x.id) for x in claims if x.prop != "passage"]
-            item["sentences"].append(
+            item[key].append(
                 {
                     "text": s["text"],
                     "locked": [],

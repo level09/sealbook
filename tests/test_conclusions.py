@@ -736,6 +736,24 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             (dropped["uncited"], dropped["unknown"], dropped["text"]), (1, 1, 1)
         )
+        # A check that would settle it obeys the same rules, three at most.
+        settle, _ = ask.validate(
+            {
+                "settle": [
+                    {"text": "Ask for the gate log.", "claims": []},
+                    {"text": "Check where Ari was at ten.", "claims": ["c1"]},
+                ]
+                + [{"text": "More.", "claims": ["c1"]}] * 3
+            },
+            [mine],
+            h,
+            [mine],
+            "settle",
+            ask.SETTLE,
+        )
+        self.assertEqual(
+            [x["text"] for x in settle], ["Check where Ari was at ten.", "More."]
+        )
 
     # --- a claim read by hand -------------------------------------------------------
 
