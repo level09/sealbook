@@ -12,7 +12,8 @@ from datetime import UTC, datetime
 import orjson
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from sqlalchemy import select, text, tuple_
+from sqlalchemy import Text, any_, bindparam, select, text, tuple_
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -266,6 +267,10 @@ async def append(session: AsyncSession, s: StatementIn, sign=None) -> Statement:
     return await commit(session, p, sign(p.hash) if sign else None)
 
 
+def _texts(values: list[str]):
+    return bindparam(None, values, type_=ARRAY(Text))
+
+
 async def subject_head(session: AsyncSession, subject: str) -> str | None:
     """Latest accepted claim or review that established its current acceptance.
 
@@ -286,17 +291,20 @@ async def subject_head(session: AsyncSession, subject: str) -> str | None:
     facts = await accepted(Statement.subject == subject)
     if not facts:
         return None
+    # Each list goes as one array parameter: a file viewed thousands of times has
+    # thousands of accepted access records, and an IN list of them would pass
+    # asyncpg's 32,767 parameter cap (review, 2026-11-29).
     reviews = await accepted(
         Statement.prop == Prop.REVIEW,
-        Statement.subject.in_([f"statement:{i}" for i in facts]),
+        Statement.subject == any_(_texts([f"statement:{i}" for i in facts])),
     )
-    # Few rows, so the latest is picked here: an ORDER BY seq LIMIT 1 invites the
-    # backwards walk again.
+    # The latest is picked here: an ORDER BY seq LIMIT 1 invites the backwards
+    # walk again.
     chained = (
         await session.execute(
             select(Chain.ref, Chain.seq).where(
                 Chain.kind == "statement",
-                Chain.ref.in_([str(i) for i in facts + reviews]),
+                Chain.ref == any_(_texts([str(i) for i in facts + reviews])),
             )
         )
     ).all()
