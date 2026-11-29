@@ -89,6 +89,7 @@
       </ol>
     </template>
 
+    <div data-queue="To do" :data-queue-items="queueJson">
     <div v-if="total || d.claims" class="td-h"><h2>My review list</h2><span>everything that needs your decision</span></div>
     <section v-if="d.assigned.length" class="td-sec" aria-labelledby="td-assigned">
       <header><h2 id="td-assigned">Assigned to you</h2><span class="n">${ d.assigned.length }</span><span class="why">read each, decide its claims, then mark it updated</span></header>
@@ -108,6 +109,8 @@
         <span><span class="t d-block"><bdi dir="auto">${ r.title || (r.hidden ? 'Title hidden: sensitive item' : 'Untitled item') }</bdi></span><span class="s">${ r.triage.split(', ').slice(0, -1).join(', ') }</span></span><span class="td-pill" :class="{hi: r.under || r.priority === 'high'}">${ r.under ? 'under the conclusion' : r.priority + ' priority' }</span></a>
       <a v-if="d.triage.length > 8 && !more.triage" href="#" class="td-more" @click.prevent="more.triage = true">Show ${ d.triage.length - 8 } more</a>
     </section>
+
+    </div>
 
     <section v-if="d.groups.length" class="td-sec" aria-labelledby="td-groups">
       <header><h2 id="td-groups">Posts that report one event</h2><span class="n">${ d.groups.length }</span><span class="why">one decision creates the incident</span></header>
@@ -165,6 +168,16 @@ window.app = Vue.createApp({
   data: () => ({empty: EMPTY, d: null, error: '', more: {triage: false, groups: false, findings: false}, brief: null, whole: false, did: [], since: null, basis: null,
     first: FIRST, demoCase: DEMO_CASE, tried: kept('sb-first-tried') || [], hideFirst: !!kept('sb-first-hide')}),
   computed: {
+    // The review list in its order, for the bar on each item it opens (layout.html).
+    queueJson() {
+      const d = this.d;
+      if (!d) return '[]';
+      return JSON.stringify([
+        ...d.assigned.map(r => ({href: '/evidence/' + r.sha, why: r.status === 'returned' ? 'Returned to you: read the comment, fix its claims, then mark it updated.' : 'Assigned to you: read it, decide its claims, then mark it updated.'})),
+        ...d.asked.map(r => ({href: r.conclusion ? '/cases/conclusions/' + r.conclusion : r.incident ? '/incidents/' + r.incident : '/review?request=' + r.request, why: `${r.from} asked for your decision.`})),
+        ...d.triage.map(r => ({href: '/evidence/' + r.sha, why: 'Read for you: check the first pass against the source, then sign it.'})),
+      ]);
+    },
     total() { return this.d?.total || 0; },
     sinceText() {
       if (!this.since) return '';

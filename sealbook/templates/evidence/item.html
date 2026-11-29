@@ -8,7 +8,7 @@
     <div class="ev"><v-skeleton-loader type="image, paragraph"></v-skeleton-loader><v-skeleton-loader type="list-item-three-line@4"></v-skeleton-loader><v-skeleton-loader type="list-item-two-line@4"></v-skeleton-loader></div>
   </template>
   <template v-if="it">
-    <nav class="ev-crumbs" aria-label="Breadcrumb"><span>${ caseName(it.investigation) }</span> / <a href="/evidence">Evidence</a> / <span>${ it.title }</span></nav>
+    <nav class="ev-crumbs" aria-label="Breadcrumb"><a href="/sources">Sources</a> / <span>${ it.title }</span></nav>
     <div class="ev-head">
       <h1 :title="'SHA-256 ' + it.sha256"><i :class="ICON[it.kind]" class="r-tile is-source me-1" aria-hidden="true"></i>${ it.title } <span class="muted font-weight-medium">${ [DOC[it.doc_type] !== it.title ? DOC[it.doc_type] : null, it.filename !== it.title ? it.filename : null].filter(Boolean).join(', ') }</span></h1>
       <v-chip v-if="credentials" size="small" variant="outlined" :color="credentials.color" :prepend-icon="credentials.icon" @click="tab = 'meta'">Content credentials: ${ credentials.text }</v-chip>

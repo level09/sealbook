@@ -257,6 +257,21 @@ body, .v-application { font-size: 13px; font-feature-settings: 'tnum', 'cv11'; }
 .case-tabs a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 .case-tabs a:focus-visible { outline: 2px solid var(--agent); outline-offset: -2px; }
 .case-tabs .n { margin-inline-start: 5px; color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
+/* A record page under a case tab: the case's name as a way back, then the tabs. */
+.case-head--record { padding-top: 10px; }
+.case-name { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.case-name:hover { color: var(--ink); text-decoration: underline; }
+.case-name > i { font-size: 16px; }
+.case-head--record .case-tabs { margin-top: 6px; }
+/* The list an item was opened from: back, position, what to do, neighbours. */
+.sb-queue { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 24px 0; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; }
+.sb-queue a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.sb-queue a:hover { text-decoration: underline; }
+.sb-queue .back { font-weight: 600; }
+.sb-queue .pos { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sb-queue .why { color: var(--ink-2); flex: 1 1 240px; }
+.sb-queue .step { display: inline-flex; gap: 14px; margin-inline-start: auto; }
+.sb-queue a:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; border-radius: 4px; }
 
 /* A map of invented places says so on its face (static/js/schematic.js). */
 .schematic-note { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 2; width: fit-content; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 6px; background: var(--panel); border: 1px dashed var(--line-strong); color: var(--ink-2); font-size: 12.5px; font-weight: 600; pointer-events: none; }
