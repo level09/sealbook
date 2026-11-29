@@ -19,6 +19,15 @@ from sealbook.ledger.contracts import Route
 from sealbook.settings import Config
 
 OPENROUTER = "https://openrouter.ai/api/v1"
+# OpenRouter lists each call under the app these headers name; without them its
+# logs show every Sealbook call as "Unknown".
+APP = {"HTTP-Referer": "https://sealbook.org", "X-Title": "Sealbook"}
+
+
+def bearer(key: str, base: str = OPENROUTER) -> dict:
+    return {"Authorization": f"Bearer {key}", **(APP if base == OPENROUTER else {})}
+
+
 ANTHROPIC = "https://api.anthropic.com"
 VISION = "https://vision.googleapis.com/v1/images:annotate"
 TIMEOUT = httpx2.Timeout(120.0, connect=10.0)
@@ -234,7 +243,7 @@ async def chat(
         endpoint, headers = base, {"x-goog-api-key": key}
     else:
         endpoint = f"{base.rstrip('/')}/chat/completions"
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        headers = bearer(key, base) if key else {}
     try:
         timeout = (
             httpx2.Timeout(float(Config.ROUTE_LOCAL_TIMEOUT), connect=10.0)
@@ -289,9 +298,7 @@ async def transcription(
     endpoint = f"{base}/audio/transcriptions"
     try:
         async with httpx2.AsyncClient(transport=transport, timeout=TIMEOUT) as client:
-            resp = await client.post(
-                endpoint, json=body, headers={"Authorization": f"Bearer {key}"}
-            )
+            resp = await client.post(endpoint, json=body, headers=bearer(key, base))
     except httpx2.HTTPError as exc:
         raise RouteError(f"{route} unreachable: {exc!r}") from exc
     if resp.status_code != 200:

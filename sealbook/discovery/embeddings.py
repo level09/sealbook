@@ -152,7 +152,7 @@ async def _post_hosted(inputs, references, model, transport):
             async with gate:
                 response = await client.post(
                     endpoint,
-                    headers={"Authorization": f"Bearer {key}"},
+                    headers=routes.bearer(key),
                     json={
                         "model": model,
                         "input": [_part(item)],
