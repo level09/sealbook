@@ -29,7 +29,7 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-10"
+VERSION = "ask-11"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -109,6 +109,8 @@ AGAIN = (
     "These claims were kept because they bear on the question. Say what they do "
     "and do not answer, citing the closest claims you checked."
 )
+CAP = 400  # an answer sentence
+
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -121,7 +123,7 @@ SCHEMA = {
                 "additionalProperties": False,
                 "required": ["text", "claims"],
                 "properties": {
-                    "text": {"type": "string", "minLength": 1, "maxLength": 400},
+                    "text": {"type": "string", "minLength": 1, "maxLength": CAP},
                     "claims": {"type": "array", "items": {"type": "string"}},
                 },
             },
@@ -139,23 +141,43 @@ SETTLE_ASK = (
     "checks that would tell the leading account from its strongest rival: a named "
     "record, person, time or place to check and what each account predicts it "
     "shows, each citing in claims the handles it would test. Give none when "
-    "nothing is in doubt. Never put handles in text. " + read.DATA_ONLY
+    "nothing is in doubt. Write each check in at most two short sentences. Never "
+    "put handles in text. " + read.DATA_ONLY
 )
+# A check runs longer than an answer sentence; at the cap the model's text is cut
+# mid-word (live, 2026-11-29: "misdated or manipulated,or").
+SETTLE_CAP = 700
 SETTLE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": ["settle"],
-    "properties": {"settle": SCHEMA["properties"]["sentences"]},
+    "properties": {
+        "settle": {
+            "type": "array",
+            "items": SCHEMA["properties"]["sentences"]["items"]
+            | {
+                "properties": {
+                    "text": {"type": "string", "minLength": 1, "maxLength": SETTLE_CAP},
+                    "claims": {"type": "array", "items": {"type": "string"}},
+                }
+            },
+        }
+    },
 }
 
 
 def validate(
-    answer, claims, h, case_claims, key="sentences", limit=SENTENCES
+    answer, claims, h, case_claims, key="sentences", limit=SENTENCES, cap=None
 ) -> tuple[list, dict]:
-    dropped = {"uncited": 0, "unknown": 0, "text": 0, "leak": 0}
+    dropped = {"uncited": 0, "unknown": 0, "text": 0, "leak": 0, "cut": 0}
     allowed = {c.id for c in claims}
+    cap = cap or (SETTLE_CAP if key == "settle" else CAP)
     out = []
     for item in (answer or {}).get(key, [])[:limit]:
+        if len(item["text"]) >= cap:
+            # Text that reached the schema's cap was cut off, not finished.
+            dropped["cut"] += 1
+            continue
         ids = [h.ref.get(x) for x in item["claims"]]
         if not ids:
             dropped["uncited"] += 1

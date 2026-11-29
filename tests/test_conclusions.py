@@ -761,6 +761,15 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [x["text"] for x in settle], ["Check where Ari was at ten.", "More."]
         )
+        # Text that reached the schema's cap was cut off mid-word and is dropped.
+        cut, why = ask.validate(
+            {"settle": [{"text": "x" * ask.SETTLE_CAP, "claims": ["c1"]}]},
+            [mine],
+            h,
+            [mine],
+            "settle",
+        )
+        self.assertEqual((cut, why["cut"]), ([], 1))
 
     # --- a claim read by hand -------------------------------------------------------
 
