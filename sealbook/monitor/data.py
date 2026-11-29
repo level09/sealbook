@@ -1004,7 +1004,7 @@ async def stale_checks(db: AsyncSession, sts: list[Statement]) -> dict:
         if hashes
         else []
     )
-    out = {}
+    out, heads = {}, {}
     for st in sts:
         rival = max(
             (
@@ -1022,7 +1022,11 @@ async def stale_checks(db: AsyncSession, sts: list[Statement]) -> dict:
         }
         if not ok:
             # The reviewer accepts against the head they were shown; commit re-checks it.
-            check["acknowledge"] = await subject_head(db, st.subject)
+            # Cards share subjects (a source's claims): one head query each, not per
+            # card; 84 per-card queries took 1.8 s of a 2 s Desk queue (2026-11-29).
+            if st.subject not in heads:
+                heads[st.subject] = await subject_head(db, st.subject)
+            check["acknowledge"] = heads[st.subject]
         out[st.id] = check
     return out
 
