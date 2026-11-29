@@ -5,6 +5,7 @@ import os
 import secrets
 import types
 import unittest
+import uuid
 from unittest import mock
 from unittest.mock import AsyncMock, patch
 
@@ -315,13 +316,16 @@ class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
                 factory = ext.async_session_factory
             # One fixed clock: windows are now // 60, so a burst at second 59 and
             # the last call at second 0 fell in two windows and failed CI once.
+            # Its own key too: with the clock fixed the window never expires, so a
+            # shared test database kept an earlier run's count (failed 2026-11-29).
             frozen = types.SimpleNamespace(time=lambda: 1_000_020.0)
+            key = f"fixture-{uuid.uuid4().hex}"
             with mock.patch("stk.utils.ratelimit.time", frozen):
                 outcomes = await asyncio.gather(
-                    *(consume_limit(factory, "fixture", 3, 60) for _ in range(12))
+                    *(consume_limit(factory, key, 3, 60) for _ in range(12))
                 )
                 self.assertEqual(sum(outcomes), 3)
-                self.assertFalse(await consume_limit(factory, "fixture", 3, 60))
+                self.assertFalse(await consume_limit(factory, key, 3, 60))
             await engine.dispose()
 
     @unittest.skipUnless(
