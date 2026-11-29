@@ -249,10 +249,12 @@ a.ov-row:hover, a.ov-row:focus-visible { background: var(--wash); }
         <h2 id="ov-h-todo" class="text-title-large">${ todo.total ? plural(todo.total, 'decision') + (todo.total === 1 ? ' waits' : ' wait') + ' on you' : 'Nothing waits on you' }</h2>
         <p class="ov-muted">Biggest first.</p>
       </div></header>
+      <div data-queue="Overview" :data-queue-items="JSON.stringify(todoAll.map(r => ({href: r.href, why: r.why})))">
       <a v-for="r in todoRows" :key="r.key" class="ov-row" :href="r.href">
         <span><span class="t d-block" dir="auto">${ r.title }</span><span class="ov-muted text-body-small">${ r.why }</span></span>
         <span class="ov-pill" :class="{hi: r.hi}">${ r.pill }</span>
       </a>
+      </div>
       <a href="/todo" class="ov-more">Open the whole list</a>
     </section>
   </div>
@@ -313,7 +315,8 @@ window.app = Vue.createApp({
       return {access: `Since your last visit, ${when(a.since)}`, login: `Since your previous sign-in, ${when(a.since)}`, week: 'In the last 7 days'}[a.basis];
     },
     // The To do list's own order, its first four rows.
-    todoRows() {
+    todoRows() { return this.todoAll.slice(0, 4); },
+    todoAll() {
       const d = this.todo, late = due => !!due && due < new Date().toLocaleDateString('sv');
       return [
         ...d.assigned.map(a => ({key: a.sha, title: a.title, why: a.status === 'returned' ? 'Returned to you for changes.' : 'Assigned to you. Read it and decide its claims.', href: '/evidence/' + a.sha, pill: a.status === 'returned' ? 'returned' : late(a.due) ? 'overdue' : a.priority + ' priority', hi: a.status === 'returned' || late(a.due)})),
@@ -321,7 +324,7 @@ window.app = Vue.createApp({
         ...d.triage.map(t => ({key: t.sha, title: t.title || (t.hidden ? 'Title hidden: sensitive item' : 'Untitled item'), why: 'Read for you. Check the first pass and sign it.', href: '/evidence/' + t.sha, pill: t.under ? 'under the conclusion' : t.priority + ' priority', hi: t.under || t.priority === 'high'})),
         ...d.groups.map(g => ({key: g.id, title: `${plural(g.posts, 'post')} that report one event`, why: 'One decision creates the incident.', href: '/discover?f=' + g.id, pill: 'group'})),
         ...d.findings.map(f => ({key: f.id, title: f.reason, why: `${f.label}. One signature records it.`, href: '/discover?f=' + f.id, pill: f.band})),
-      ].slice(0, 4);
+      ];
     },
   },
   methods: {

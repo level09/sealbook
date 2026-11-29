@@ -177,9 +177,11 @@
 {% block main %}
     <v-main>
         {% if current_user.is_authenticated %}
-        <!-- A case is one page: its header, then a tab per case page. Each tab is that page's own address. -->
-        <header v-if="caseTab" class="case-head">
-            <div class="case-title">
+        <!-- A case is one page: its header, then a tab per case page. Each tab is that page's own address.
+             A record under a tab (a source, a person, a place, an incident) keeps the case's name
+             and tabs, its parent tab marked, so the reader always sees which case and list it is in. -->
+        <header v-if="caseTab || recordTab" class="case-head" :class="{'case-head--record': !caseTab}">
+            <div v-if="caseTab" class="case-title">
                 <div>
                     <v-skeleton-loader v-if="caseSel && !caseNamesLoaded" type="heading" max-width="360" class="bg-transparent" aria-label="Loading the case"></v-skeleton-loader>
                     <h1 v-else class="text-title-large">${ caseSel ? caseName(caseSel) : 'All cases' }</h1>
@@ -188,10 +190,22 @@
                 </div>
                 <v-btn color="primary" variant="flat" prepend-icon="ti ti-upload" :href="caseSel ? '/ingest/?investigation=' + encodeURIComponent(caseSel) : '/ingest/'">${ caseSel ? 'Add evidence to this case' : 'Add evidence' }</v-btn>
             </div>
+            <a v-else class="case-name" href="/cases/overview"><i class="ti ti-folder" aria-hidden="true"></i>${ caseName(caseSel) }</a>
             <nav class="case-tabs" aria-label="Case pages">
-                <a v-for="t in caseTabs" :key="t.to" :href="t.to" :class="{on: t === caseTab}" :aria-current="t === caseTab ? 'page' : null"><i v-if="t.icon" :class="t.icon" aria-hidden="true"></i>${ t.title }<span v-if="t.count != null" class="n">${ t.count }</span></a>
+                <a v-for="t in caseTabs" :key="t.to" :href="t.to" :class="{on: t === (caseTab || recordTab)}" :aria-current="t === caseTab ? 'page' : t === recordTab ? 'location' : null"><i v-if="t.icon" :class="t.icon" aria-hidden="true"></i>${ t.title }<span v-if="t.count != null" class="n">${ t.count }</span></a>
             </nav>
         </header>
+        <!-- Opened from a list being worked through (To do, a case's decisions): the way back,
+             where this item stands in it, what to do here, and the neighbours. -->
+        <nav v-if="queueAt >= 0" class="sb-queue" aria-label="Work list">
+            <a :href="queue.back" class="back"><i class="ti ti-arrow-left" aria-hidden="true"></i>${ queue.label }</a>
+            <span class="pos">${ queueAt + 1 } of ${ queue.items.length }</span>
+            <span v-if="queue.items[queueAt].why" class="why">${ queue.items[queueAt].why }</span>
+            <span class="step">
+                <a v-if="queueAt > 0" :href="queue.items[queueAt - 1].href" rel="prev"><i class="ti ti-chevron-left" aria-hidden="true"></i>Previous</a>
+                <a v-if="queueAt < queue.items.length - 1" :href="queue.items[queueAt + 1].href" rel="next">Next<i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+            </span>
+        </nav>
         {% endif %}
         {{ self.content() }}
     </v-main>
@@ -256,6 +270,25 @@
         || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'file', 'color'].includes(el.type));
 
     // The shell every page shares: case switcher, search, palette, rail, hint bar, theme.
+    const RECORD_TABS = {'/evidence/': '/sources', '/people/': '/people', '/places/': '/places', '/incidents/': '/incidents'};
+    // A list worked through marks itself data-queue="<its name>"; opening one of its rows
+    // keeps the list, in order, for the bar on the page it opens. A row's data-why says
+    // what to do there; data-queue-items (JSON hrefs and whys) gives the whole list when
+    // the page shows only its first rows.
+    function rememberQueue(e) {
+        const a = e.target.closest?.('a[href]'), list = a?.closest('[data-queue]');
+        if (!list || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        const rows = list.dataset.queueItems ? JSON.parse(list.dataset.queueItems)
+            : [...list.querySelectorAll('a[href^="/"]')].map(x => ({href: x.getAttribute('href'), why: x.dataset.why || ''}));
+        if (rows.some(x => x.href === a.getAttribute('href'))) sbQueue(list.dataset.queue, rows);
+    }
+    // Pages that open a row by script (a table row, Enter) keep their list with this.
+    window.sbQueue = function sbQueue(label, items) {
+        try { sessionStorage.setItem('sb.queue', JSON.stringify({label, back: location.pathname + location.search, items})); } catch {}
+    };
+    function storedQueue() {
+        try { return JSON.parse(sessionStorage.getItem('sb.queue')); } catch { return null; }
+    }
     // A page that scopes by investigation keeps `caseSel` current and defines
     // useCase(value) to follow the switcher. A page with its own help defines toggleHelp.
     const layoutMixin = {
@@ -276,6 +309,7 @@
                 navCounts: {},
                 navAll: {},
                 caseSel: storedCase(),
+                queue: storedQueue(),
                 caseList: [],
                 caseDetails: [],
                 caseNames: {},
@@ -323,6 +357,19 @@
             caseTab() {
                 const path = location.pathname.replace(/\/$/, '');
                 return this.caseTabs.find(t => path === t.match) || null;
+            },
+            // A record page's parent tab: a source sits under Sources, a person under People.
+            recordPath() {
+                const path = location.pathname;
+                return !this.caseTab && !path.startsWith('/evidence/segments/')
+                    ? Object.entries(RECORD_TABS).find(([p]) => path.startsWith(p) && path.length > p.length)?.[1] || null
+                    : null;
+            },
+            recordTab() { return this.recordPath && this.caseSel && this.caseSel !== 'all' ? this.caseTabs.find(t => t.match === this.recordPath) || null : null; },
+            // This page's place in the list it was opened from, or -1.
+            queueAt() {
+                const here = location.pathname + location.search;
+                return this.queue ? this.queue.items.findIndex(x => x.href === here || x.href === location.pathname) : -1;
             },
             // Every case together: the case list (Overview with no case chosen) or a tab across all cases.
             allCasesOn() { return !this.caseSel && (this.caseTab ? this.caseTab.badge !== 'todo' : location.pathname.replace(/\/$/, '') === '/cases/overview'); },
@@ -564,7 +611,8 @@
             this.loadNavCounts();
             this.loadRecord();
             if (canRead) axios.get('/api/monitor/investigations').then(r => { this.caseList = r.data.items; this.caseNames = r.data.names; this.caseKinds = r.data.kinds || {}; }).finally(() => { this.caseNamesLoaded = true; });
-            if (canRead && this.caseTab) axios.get('/api/cases').then(r => { this.caseDetails = r.data.items; }).catch(() => {});
+            document.addEventListener('click', rememberQueue, true);
+            if (canRead && (this.caseTab || this.recordPath)) axios.get('/api/cases').then(r => { this.caseDetails = r.data.items; }).catch(() => {});
             {% endif %}
         },
         beforeUnmount() {
