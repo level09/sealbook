@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 import orjson
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from sqlalchemy import Text, cast, func, or_, select, text, tuple_
+from sqlalchemy import select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -267,36 +267,45 @@ async def append(session: AsyncSession, s: StatementIn, sign=None) -> Statement:
 
 
 async def subject_head(session: AsyncSession, subject: str) -> str | None:
-    """Latest accepted claim or review that established its current acceptance."""
-    fact = aliased(Statement)
-    tier = aliased(StatementTier)
-    accepted = (
-        select(fact.id)
-        .join(tier, tier.statement_id == fact.id)
-        .where(fact.subject == subject, tier.tier == Tier.ACCEPTED)
-    )
-    q = (
-        select(Statement.hash)
-        .join(StatementTier, StatementTier.statement_id == Statement.id)
-        .join(
-            Chain, (Chain.kind == "statement") & (Chain.ref == cast(Statement.id, Text))
+    """Latest accepted claim or review that established its current acceptance.
+
+    Plain indexed lookups: one query ordered by chain position with a limit walked
+    the chain backwards, 21 ms a call (production, 2026-11-29)."""
+
+    async def accepted(*where) -> list:
+        return list(
+            (
+                await session.execute(
+                    select(Statement.id)
+                    .join(StatementTier, StatementTier.statement_id == Statement.id)
+                    .where(StatementTier.tier == Tier.ACCEPTED, *where)
+                )
+            ).scalars()
         )
-        .where(
-            StatementTier.tier == Tier.ACCEPTED,
-            or_(
-                Statement.id.in_(accepted),
-                (Statement.prop == Prop.REVIEW)
-                & Statement.subject.in_(
-                    select(func.concat("statement:", cast(fact.id, Text)))
-                    .join(tier, tier.statement_id == fact.id)
-                    .where(fact.subject == subject, tier.tier == Tier.ACCEPTED)
-                ),
-            ),
-        )
-        .order_by(Chain.seq.desc())
-        .limit(1)
+
+    facts = await accepted(Statement.subject == subject)
+    if not facts:
+        return None
+    reviews = await accepted(
+        Statement.prop == Prop.REVIEW,
+        Statement.subject.in_([f"statement:{i}" for i in facts]),
     )
-    return (await session.execute(q)).scalar()
+    # Few rows, so the latest is picked here: an ORDER BY seq LIMIT 1 invites the
+    # backwards walk again.
+    chained = (
+        await session.execute(
+            select(Chain.ref, Chain.seq).where(
+                Chain.kind == "statement",
+                Chain.ref.in_([str(i) for i in facts + reviews]),
+            )
+        )
+    ).all()
+    if not chained:
+        return None
+    last = max(chained, key=lambda r: r.seq).ref
+    return await session.scalar(
+        select(Statement.hash).where(Statement.id == uuid.UUID(last))
+    )
 
 
 def current_clause():
