@@ -160,10 +160,13 @@ class NameTests(unittest.TestCase):
         self.assertFalse(same_value(Prop.NAME, "Hasan", "Husayn"))
         # A value mixing scripts still compares on keys.
         self.assertTrue(same_value(Prop.FATHER_NAME, "A. خالد", "A. Khaled"))
+        # Two values mixing the same two scripts are spellings across them.
+        self.assertTrue(same_value(Prop.FATHER_NAME, "Ali حسن", "علي Hasan"))
 
     def test_a_compound_chinese_surname_stays_whole(self):
         self.assertTrue(same_keys("欧阳娜娜", "Ouyang Nana"))
         self.assertTrue(same_keys("司马光", "Sima Guang"))
+        self.assertTrue(same_keys("司馬光", "Sima Guang"))
 
     def test_persian_letters_are_read(self):
         # پ was dropped, so پرویز lost its first letter.
