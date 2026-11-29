@@ -110,6 +110,28 @@ development set: 9 convictions, 9 acquittals, so always yes and always no each s
 Neither beat ask-6, so the 30 fresh trials drawn for the measure (`draw sealed3 15 15
 2027`, none recalled by the model) stay sealed for a candidate that does.
 
+## Separation, not hits (2026-11-29)
+
+`blind_score.py` now also asks the judge how strongly each answer leans (0 to 100)
+and reports AUC, how often a conviction leans higher than an acquittal, with a
+bootstrap 90% interval. On the 18 seen trials:
+
+| Run | Hits | AUC (90%) |
+| --- | --- | --- |
+| ask-6 | 11 | 0.79 (0.59 to 0.96) |
+| ask-6 again, unchanged | 10 | 0.79 (0.59 to 0.95) |
+| ask-6 path again, as ask-10 (the answer call unchanged, checks in a second call) | 8 | 0.67 (0.45 to 0.89) |
+| ask-7, told to weigh by separate sources | 10 | 0.64 (0.41 to 0.86) |
+| ask-9, checks asked inside the answer call | 8 | 0.69 (0.46 to 0.91) |
+| credibility pass | 7 | 0.40 (0.17 to 0.64) |
+| reasoning high | 10 | 0.59 (0.37 to 0.82) |
+
+Ask's leanings do separate the verdicts (about 0.7 to 0.8, well above 0.5): it
+leans harder on convictions, and puts most acquittals past the line too. The same
+answer call scored 0.79 twice and 0.67 once, so differences of 0.1 on 18 trials are
+noise; only the credibility pass is clearly worse. The 30 sealed trials need a
+candidate whose idea, not its wording, should move separation.
+
 ## Lessons
 
 1. **People named by role.** Witnesses say "the prisoner", "him", "Frank"; nothing tied
