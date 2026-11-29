@@ -4,7 +4,7 @@
 .work > p { max-width: 62ch; }
 .jobs { list-style: none; margin: 44px 0 0; padding: 0; border-top: 1px solid var(--ink); }
 .jobs > .task { max-width: none; display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 56px; padding: 48px 0; border-bottom: 1px solid var(--rule); align-items: start; }
-.task-text { position: sticky; top: calc(var(--head) + 28px); }
+
 .task h3 { margin: 0 0 18px; font: 400 clamp(1.6rem, 2.4vw, 2.1rem)/1.12 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
 .task dl { margin: 0; display: grid; gap: 14px; }
 .task dt { font: 500 12px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
