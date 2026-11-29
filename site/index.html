@@ -120,7 +120,7 @@
     <h2>How it works, in three steps</h2>
     <ol class="steps">
       <li><h3>You bring the material in.</h3><p>Files, scans, sheets, photographs, recordings, video and links, dropped or pasted, or imported from a spreadsheet. Each file is fingerprinted on arrival and never overwritten.</p></li>
-      <li><h3>AI reads all of it and finds the connections.</h3><p>It pulls out names, dates, places and events, transcribes speech and fingerprints pictures and sound. Then it proposes the connections a reader would otherwise have to find by hand, each pinned to the exact word, box on a page or second of a recording it came from.</p></li>
+      <li><h3>AI reads all of it and finds the connections.</h3><p>In any language and writing system, it pulls out names, dates, places and events, transcribes speech and fingerprints pictures and sound. Then it proposes the connections a reader would otherwise have to find by hand, each pinned to the exact word, box on a page or second of a recording it came from.</p></li>
       <li><h3>A person approves each one with a signature, and the record is sealed.</h3><p>Nothing counts until a named person accepts it with a passkey, a key on their own device. Every decision joins a sealed record that anyone can check later without trusting you or us.</p></li>
     </ol>
   </div>
@@ -336,6 +336,8 @@
   <h2>Where does the evidence go, and who sees it?</h2>
   <p>Nowhere you did not choose. Sealbook is open source and runs on your own server.</p>
   <dl class="promises">
+    <div><dt>Private models</dt><dd>Every model can run on a server you control, such as Ollama or vLLM, so no file leaves your hands. Hosted models on zero-retention routes are optional, and how well a reading goes depends on the model you choose.</dd></div>
+    <div><dt>Any language</dt><dd>Files in any language and writing system are read, searched and linked: one person written in Cyrillic, Chinese, Arabic or Latin letters can be proposed as one, and a person confirms the join.</dd></div>
     <div><dt>Sensitive files</dt><dd>A policy table decides which model may read each file. A sensitive source goes only to a private model or a zero-retention route. If that model is down the run fails; it is never rerouted.</dd></div>
     <div><dt>Who sees what</dt><dd>Sensitive sources stay covered on screen until someone chooses to reveal them. Every reveal is logged, and so is every view of any other source.</dd></div>
     <div><dt>Speech</dt><dd>A sensitive recording is transcribed on the server that holds it. An ordinary one goes to a hosted transcriber on a zero-retention route, or stays on your server too if you turn that off.</dd></div>
@@ -347,7 +349,7 @@
 
 <div class="part measured" id="measured">
   <h2>What is measured, and what is not</h2>
-  <p>The case scores above come from four synthetic cases, built so the truth is known in advance. Search, extraction and speech to text were measured the same way, on synthetic files.</p>
+  <p>The case scores above come from four synthetic cases, built so the truth is known in advance. Search, extraction and speech to text were measured the same way, on synthetic files, in English and Arabic; other languages go through the same models but are not scored yet.</p>
   <p>One test used real evidence. We gave Sealbook 18 real trials from the Old Bailey (1875 to 1912), split into the charge and each witness's statement, with the verdicts withheld; six of them were used while building it. Its leanings told convictions from acquittals well above chance (AUC about 0.75, where 0.5 is a coin toss): it leaned harder on the cases juries convicted. It still leaned guilty on most acquittals, because the written record tells the prosecution's story at length. That is why Sealbook proposes and a person decides. <a href="https://github.com/level09/sealbook/blob/master/docs/blind.md">Method and every run</a>.</p>
   <p class="fine">Trials: The Proceedings of the Old Bailey, 1674 to 1913 (oldbaileyonline.org), CC BY-NC 4.0. Only scores and the method are published here, never the trials.</p>
   <p>No real archive has been read at full scale yet. Real handwritten records, field recordings and a full archive still need testing before the app reads real evidence. The timestamp receipts work, but this is not a certified deployment, and turning a receipt into a Bitcoin attestation is not built. Building a package needs a signing certificate on the server; the public demo has none, so packages are marked Preview there.</p>
