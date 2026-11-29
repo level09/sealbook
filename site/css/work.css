@@ -37,3 +37,49 @@
   .task-text { position: static; }
   .shot.pair img.over { margin-top: 120px; width: 78%; }
 }
+
+/* The live Ask card: the app's answer as HTML, so a source number finds its source,
+   a count opens to its claims, and the checks that would settle it arrive in turn. */
+.ask-live { --al-bg: #f9f7f2; }
+:root[data-theme="dark"] .ask-live { --al-bg: var(--paper-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ask-live { --al-bg: var(--paper-2); } }
+.al-card { background: var(--al-bg); border-radius: 12px; padding: 18px 22px 16px; font: 400 14px/1.55 var(--sans); color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--rule), 0 28px 56px -34px rgb(27 26 23 / .55); max-width: 680px; }
+.al-q { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 12px; font-weight: 500; color: var(--ink); text-wrap: balance; }
+.al-q time { flex: none; font: 400 12px var(--mono); color: var(--ink-3); }
+.al-lines { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.al-lines > li::marker { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.al-refs { margin-left: 3px; white-space: nowrap; }
+.al-refs button { font: 600 11px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--violet); background: none; border: 0;
+  padding: 2px 3px; margin: 0 1px; border-radius: 4px; cursor: pointer; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.al-refs button:hover, .al-refs button.lit { background: var(--violet); color: var(--paper); }
+.al-refs button:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+.al-claims { margin-top: 3px; }
+.al-claims summary { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-3); cursor: pointer; list-style: none; border-radius: 4px; }
+.al-claims summary::-webkit-details-marker { display: none; }
+.al-claims summary::before { content: ""; border: 4px solid transparent; border-left: 5px solid currentColor; border-right: 0; transition: transform .25s var(--ease); }
+.al-claims[open] summary::before { transform: rotate(90deg); }
+.al-claims summary:hover { color: var(--ink); }
+.al-claims summary:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+.al-claims ul { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.al-claims li { display: flex; gap: 9px; align-items: baseline; }
+.al-claims li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
+.al-claims li.proposed::before { border: 1.5px dashed var(--violet);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--violet) 30%, transparent) 0 1.5px, transparent 1.5px 4px); }
+.al-claims li.signed::before { background: var(--ok); }
+.al-field { font: 500 11px var(--mono); letter-spacing: .02em; color: var(--ink-3); margin-right: 4px; }
+.al-claims q { display: block; margin-top: 2px; color: var(--ink-3); font-style: italic; quotes: "\201C" "\201D"; }
+.al-settle { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.al-settle h4 { margin: 0 0 8px; font: 600 13px var(--sans); color: var(--ink); }
+.al-settle ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; list-style: disc; }
+.al-settle li::marker { color: var(--violet); }
+.al-sources { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 3px; font-size: 13px; }
+.al-sources li { display: flex; gap: 9px; align-items: baseline; padding: 1px 6px; margin: 0 -6px; border-radius: 5px; cursor: default; transition: background-color .25s var(--ease), color .25s var(--ease); }
+.al-n { font: 600 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--violet); min-width: 1ch; }
+.al-sources li.lit { background: var(--violet-wash); color: var(--ink); }
+.al-card.lighting .al-sources li:not(.lit) { color: var(--ink-3); }
+/* The checks arrive in turn once the card is in view; without the script they simply show. */
+.al-card.armed .al-settle li { opacity: .18; transform: translateY(6px); filter: blur(1.5px);
+  transition: opacity .7s var(--ease), transform .7s var(--ease), filter .7s var(--ease); transition-delay: calc(var(--i, 0) * 160ms + 120ms); }
+.al-card.armed.in .al-settle li { opacity: 1; transform: none; filter: none; }
+@media (max-width: 560px) { .al-card { padding: 16px 16px 14px; } .al-q { flex-direction: column; gap: 4px; } }
