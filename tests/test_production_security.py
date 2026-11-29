@@ -3,7 +3,9 @@
 import asyncio
 import os
 import secrets
+import types
 import unittest
+from unittest import mock
 from unittest.mock import AsyncMock, patch
 
 import pyotp
@@ -311,11 +313,15 @@ class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
             factory = async_sessionmaker(engine, expire_on_commit=False)
             if ext.engine.dialect.name == "postgresql":
                 factory = ext.async_session_factory
-            outcomes = await asyncio.gather(
-                *(consume_limit(factory, "fixture", 3, 60) for _ in range(12))
-            )
-            self.assertEqual(sum(outcomes), 3)
-            self.assertFalse(await consume_limit(factory, "fixture", 3, 60))
+            # One fixed clock: windows are now // 60, so a burst at second 59 and
+            # the last call at second 0 fell in two windows and failed CI once.
+            frozen = types.SimpleNamespace(time=lambda: 1_000_020.0)
+            with mock.patch("stk.utils.ratelimit.time", frozen):
+                outcomes = await asyncio.gather(
+                    *(consume_limit(factory, "fixture", 3, 60) for _ in range(12))
+                )
+                self.assertEqual(sum(outcomes), 3)
+                self.assertFalse(await consume_limit(factory, "fixture", 3, 60))
             await engine.dispose()
 
     @unittest.skipUnless(
