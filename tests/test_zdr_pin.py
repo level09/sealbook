@@ -81,3 +81,33 @@ class ZdrPinTest(unittest.IsolatedAsyncioTestCase):
         for provider in ("Together", None):
             with self.assertRaises(routes.RouteError):
                 await embeddings._post(["w"], [], "m", served_by(provider, []))
+
+
+class ConnectRetryTest(unittest.IsolatedAsyncioTestCase):
+    """A connection that never opened is tried once more; a second failure fails."""
+
+    def setUp(self):
+        self.enterContext(mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "k"}))
+        self.enterContext(mock.patch.object(routes, "CONNECT_RETRY_SECONDS", 0))
+
+    def flaky(self, failures):
+        seen, ok = [], served_by("Anyone", [])
+
+        def handle(request):
+            seen.append(1)
+            if len(seen) <= failures:
+                raise httpx2.ConnectTimeout("no route", request=request)
+            return ok.handler(request)
+
+        return httpx2.MockTransport(handle), seen
+
+    async def test_one_dropped_connection_is_retried(self):
+        transport, seen = self.flaky(1)
+        served = await routes.chat(Route.CLOUD_ZDR, {"model": "m"}, transport)
+        self.assertEqual((served.provider, len(seen)), ("Anyone", 2))
+
+    async def test_two_dropped_connections_fail(self):
+        transport, seen = self.flaky(2)
+        with self.assertRaises(routes.RouteError):
+            await routes.chat(Route.CLOUD_ZDR, {"model": "m"}, transport)
+        self.assertEqual(len(seen), 2)
