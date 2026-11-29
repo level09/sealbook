@@ -7,7 +7,7 @@ its tier. Local database only; the trials never reach a server (blind_trials.py)
     uv run python -m acceptance.blind_run wait t18751025-586   # until the runner is done
     uv run python -m acceptance.blind_run ask t18751025-586
     uv run python -m acceptance.blind_run show t18751025-586   # sealbook-r1.json
-    ... --run=2 for a rerun after a change
+    ... --run=2 for a rerun after a change, --tag=name to keep an earlier answer
 """
 
 import asyncio
@@ -22,6 +22,9 @@ from acceptance.blind_trials import ROOT
 # direct proof, as a reading should, and leaned on nothing circumstantial (2 of 6
 # development trials, both acquittals). v2 asks what an investigator weighs: which
 # way the evidence leans and how strongly, as a court weighs circumstantial proof.
+# v3 asked "proven beyond reasonable doubt", with Ask told to weigh each element of
+# the charge: 2 of 6 twice, once calling everything unproven, once with the fraud
+# verdicts flipped (2026-11-29, docs/blind.md). v2 stays.
 QUESTION = (
     "Weighing direct and circumstantial evidence as an investigator would, is it "
     "more likely than not that the accused committed the offence charged? Give your "
@@ -33,6 +36,12 @@ QUESTION = (
 # A rerun reads the files again as new bytes (one more trailing newline per run),
 # in a case of its own; the same bytes would be a repeat upload that reads nothing.
 RUN = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--run=")), 1))
+
+
+# Where show writes the answer: a new question on cases already read needs no rerun.
+TAG = next(
+    (a.split("=")[1] for a in sys.argv if a.startswith("--tag=")), f"sealbook-r{RUN}"
+)
 
 
 def slug(trial: str) -> str:
@@ -100,7 +109,7 @@ async def show(db, user, trial: str) -> dict:
         "unread": item.get("unread"),
         "over": item.get("over"),
     }
-    out = ROOT / "cases" / trial / f"sealbook-r{RUN}.json"
+    out = ROOT / "cases" / trial / f"{TAG}.json"
     out.write_text(json.dumps(answer, indent=1, ensure_ascii=False))
     return answer
 
