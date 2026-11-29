@@ -42,9 +42,12 @@ PASSAGE_CHARS = 40_000
 # The notice Sealbook prints on its own fictional case-study files, so they never
 # pass as real. It is about the file, not evidence in it: read as a passage, it
 # made Ask doubt the date the old-footage case turns on (2026-11-29).
+# Only the exact sentences Sealbook prints: a looser pattern would strip a real
+# source's own words ("Fictional: the account given by ...").
 FICTION = re.compile(
-    r"Fictional(?:: the account[^\n]*|\. Every name[^\n]*"
-    r"| document for the Sealbook case study[^\n]*)"
+    r"Fictional: the account, the caption and the date are invented\."
+    r"|Fictional\. Every name, business and place in this case is invented\."
+    r'|Fictional document for the Sealbook case study "[^"\n]{1,80}"\.?'
 )
 PASSAGE_ID = uuid.UUID("6f1d3c2a-4b5e-4c7d-9e8f-0a1b2c3d4e5f")
 SENTENCES = 6
@@ -291,9 +294,6 @@ async def ask(c) -> str:
             context += [
                 x for x in part if h("c", x.id) in set(got["context"]) - answers
             ]
-    await read.log_read(
-        c, f"investigation:{investigation}", [x.id for x in case.claims]
-    )
     kept = direct + context
     over = max(0, len(kept) - ANSWER_CAP)
     kept = kept[:ANSWER_CAP]
@@ -327,17 +327,27 @@ async def ask(c) -> str:
             break
     settle = []
     if sentences:
-        got = await call(
-            "ask_settle",
-            SETTLE_ASK,
-            kept,
-            SETTLE_SCHEMA,
-            lambda p: {"settle": []},
-            lambda a: validate(a, kept, h, case.claims, "settle", SETTLE)[1],
-            ANSWER_REASONING,
-            {"answer": [x["text"] for x in sentences]},
-        )
-        settle = validate(got, kept, h, case.claims, "settle", SETTLE)[0]
+        # The checks are extra: a failed call keeps the answer and says so.
+        try:
+            got = await call(
+                "ask_settle",
+                SETTLE_ASK,
+                kept,
+                SETTLE_SCHEMA,
+                lambda p: {"settle": []},
+                lambda a: validate(a, kept, h, case.claims, "settle", SETTLE)[1],
+                ANSWER_REASONING,
+                {"answer": [x["text"] for x in sentences]},
+            )
+            settle = validate(got, kept, h, case.claims, "settle", SETTLE)[0]
+        except Exception as exc:  # noqa: BLE001  a lost check must not lose the answer
+            dropped["settle_failed"] = type(exc).__name__
+    # Logged last: the read appends to the custody chain, whose lock is held until
+    # the run commits, and taken before the model calls it held every other writer
+    # back for their whole length (review, 2026-11-29).
+    await read.log_read(
+        c, f"investigation:{investigation}", [x.id for x in case.claims]
+    )
     reason = None
     if not sentences:
         reason = (
@@ -427,6 +437,7 @@ async def _case(db, investigation: str) -> read.Case:
                 sensitive=case.docs[here]["sensitive"] or case.docs[there]["sensitive"],
             )
         )
+        case.depends[st.id] = (there,)
     src = mfilter.source(SearchChunk.blob_sha256).label("src")
     chunks = (
         await db.execute(
@@ -507,6 +518,18 @@ async def queue(db, investigation: str, user_id: int, question: str, model: str)
     )
 
 
+def locked(case, x) -> list[str]:
+    """The sensitive files a reader must have revealed to read claim x: its own
+    source, and for a copy match the other file too, whose title it shows."""
+    if x.id in case.depends:
+        return [
+            d
+            for d in (x.source, *case.depends[x.id])
+            if case.docs[d]["sensitive"] and not granted(d)
+        ]
+    return [x.source] if x.sensitive and not granted(x.source) else []
+
+
 async def show(db, user, investigation: str) -> dict:
     """The person's last questions in this case, newest first, each answer with its
     sentences and the claims they cite in words. A sentence resting on a sensitive
@@ -536,9 +559,7 @@ async def show(db, user, investigation: str) -> dict:
             claims = [by_id[i] for i in s["claims"] if i in by_id]
             if len(claims) != len(s["claims"]):
                 continue
-            hidden = sorted(
-                {x.source for x in claims if x.sensitive and not granted(x.source)}
-            )
+            hidden = sorted({d for x in claims for d in locked(case, x)})
             if hidden:
                 item[key].append(
                     {
@@ -561,7 +582,6 @@ async def show(db, user, investigation: str) -> dict:
                         {
                             "id": str(x.id),
                             "person": people.pid(x.subject) if x.person else None,
-                            "name": case.name(x.person) if x.person else None,
                             "field": read.label(x.prop),
                             "value": x.text
                             if x.prop != "passage" or len(x.text) <= 280
