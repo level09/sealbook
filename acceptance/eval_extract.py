@@ -35,13 +35,15 @@ POSTS = Path(__file__).parent / "extract" / "posts.json"
 
 
 def same(a: str, b: str) -> bool:
-    """One name, also in another grammatical form: Russian "Дмитрия Кузнецова" is the
-    planted Дмитрий Кузнецов, quoted in the case the text uses, and its name keys
-    are the same, as the linker reads them."""
-    if same_keys(a, b):
-        return True
     a, b = normalise(a), normalise(b)
     return bool(a and b) and (a == b or a in b or b in a)
+
+
+def named(found: str, post: dict, person: str) -> bool:
+    """The planted person, or a form of their name the post lists (`forms`): Russian
+    quotes "Дмитрия Кузнецова" for Дмитрий Кузнецов. Not name keys, which would pass
+    a wrong name as found (Clara for Claire)."""
+    return any(same(found, f) for f in [person, *post.get("forms", {}).get(person, [])])
 
 
 async def read_post(route: Route, model: str, post: dict) -> dict:
@@ -71,11 +73,15 @@ async def read_post(route: Route, model: str, post: dict) -> dict:
         "crossed": [
             p
             for p in latin
-            if any(same(n, p) and same_keys(n, latin[p]) for n in names)
+            if any(named(n, post, p) and same_keys(n, latin[p]) for n in names)
         ],
-        "found": [p for p in post["people"] if any(same(n, p) for n in names)],
-        "invented": [n for n in names if not any(same(n, p) for p in post["people"])],
-        "missed": [p for p in post["people"] if not any(same(n, p) for n in names)],
+        "found": [p for p in post["people"] if any(named(n, post, p) for n in names)],
+        "invented": [
+            n for n in names if not any(named(n, post, p) for p in post["people"])
+        ],
+        "missed": [
+            p for p in post["people"] if not any(named(n, post, p) for n in names)
+        ],
         "invented_events": len(reports) if not post["towns"] else 0,
         "towns_found": sum(any(same(t, x) for x in places) for t in post["towns"]),
     }
