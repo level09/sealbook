@@ -48,6 +48,20 @@ class ZdrPinTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["provider"], {"zdr": True})
         self.assertEqual(served.provider, "Anyone")
 
+    async def test_openrouter_calls_name_the_app(self):
+        headers = []
+
+        def handle(request):
+            headers.append(request.headers)
+            return served_by("Anyone", []).handler(request)
+
+        await routes.chat(Route.CLOUD_ZDR, {"model": "m"}, httpx2.MockTransport(handle))
+        self.assertEqual(headers[0]["x-title"], "Sealbook")
+        self.assertEqual(headers[0]["http-referer"], "https://sealbook.org")
+        self.assertEqual(
+            routes.bearer("k", "http://localhost:11434"), {"Authorization": "Bearer k"}
+        )
+
     async def test_pinned_display_name_matches_slug(self):
         self.pin("deepinfra/turbo", "google-ai-studio")
         for name in ("DeepInfra", "Google AI Studio"):
