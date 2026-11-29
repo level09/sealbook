@@ -197,13 +197,13 @@
         </header>
         <!-- Opened from a list being worked through (To do, a case's decisions): the way back,
              where this item stands in it, what to do here, and the neighbours. -->
-        <nav v-if="queueAt >= 0" class="sb-queue" aria-label="Work list">
-            <a :href="queue.back" class="back"><i class="ti ti-arrow-left" aria-hidden="true"></i>${ queue.label }</a>
-            <span class="pos">${ queueAt + 1 } of ${ queue.items.length }</span>
-            <span v-if="queue.items[queueAt].why" class="why">${ queue.items[queueAt].why }</span>
+        <nav v-if="workAt >= 0" class="sb-queue" aria-label="Work list">
+            <a :href="workList.back" class="back"><i class="ti ti-arrow-left" aria-hidden="true"></i>${ workList.label }</a>
+            <span class="pos">${ workAt + 1 } of ${ workList.items.length }</span>
+            <span v-if="workList.items[workAt].why" class="why">${ workList.items[workAt].why }</span>
             <span class="step">
-                <a v-if="queueAt > 0" :href="queue.items[queueAt - 1].href" rel="prev"><i class="ti ti-chevron-left" aria-hidden="true"></i>Previous</a>
-                <a v-if="queueAt < queue.items.length - 1" :href="queue.items[queueAt + 1].href" rel="next">Next<i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+                <a v-if="workAt > 0" :href="workList.items[workAt - 1].href" rel="prev"><i class="ti ti-chevron-left" aria-hidden="true"></i>Previous</a>
+                <a v-if="workAt < workList.items.length - 1" :href="workList.items[workAt + 1].href" rel="next">Next<i class="ti ti-chevron-right" aria-hidden="true"></i></a>
             </span>
         </nav>
         {% endif %}
@@ -309,7 +309,7 @@
                 navCounts: {},
                 navAll: {},
                 caseSel: storedCase(),
-                queue: storedQueue(),
+                workList: storedQueue(),
                 caseList: [],
                 caseDetails: [],
                 caseNames: {},
@@ -367,9 +367,9 @@
             },
             recordTab() { return this.recordPath && this.caseSel && this.caseSel !== 'all' ? this.caseTabs.find(t => t.match === this.recordPath) || null : null; },
             // This page's place in the list it was opened from, or -1.
-            queueAt() {
+            workAt() {
                 const here = location.pathname + location.search;
-                return this.queue ? this.queue.items.findIndex(x => x.href === here || x.href === location.pathname) : -1;
+                return Array.isArray(this.workList?.items) ? this.workList.items.findIndex(x => x.href === here || x.href === location.pathname) : -1;
             },
             // Every case together: the case list (Overview with no case chosen) or a tab across all cases.
             allCasesOn() { return !this.caseSel && (this.caseTab ? this.caseTab.badge !== 'todo' : location.pathname.replace(/\/$/, '') === '/cases/overview'); },
