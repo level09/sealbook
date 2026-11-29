@@ -26,11 +26,13 @@ CONTENT = {
     "document": "Document",
     "promotional": "Promotional",
 }
-# How far the item itself supports a violation, whatever its source claims.
+# How far the item itself supports a violation, whatever its source claims. The
+# method's "no evidence" read as "worthless" on a key exhibit that shows no violation
+# (live walk-through, 2026-11-29), so the labels say what is measured.
 RELIABILITY = {
-    "no_evidence": "No evidence",
-    "some_evidence": "Some evidence",
-    "strong_evidence": "Strong evidence",
+    "no_evidence": "No sign of a violation",
+    "some_evidence": "Some sign of a violation",
+    "strong_evidence": "Strong sign of a violation",
 }
 # High priority pairs from the method's priority-based analysis; every other pair is
 # low. High priority items get related items and titles as well as the basic fields.

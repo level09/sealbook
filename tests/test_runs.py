@@ -409,7 +409,8 @@ class RunsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(text[st.span["start"] : st.span["end"]], value["text"])
         triage = next(v for st, v, _ in rows if st.prop == Prop.TRIAGE)
         self.assertEqual(
-            mdata.display(triage, Prop.TRIAGE), "Incident, some evidence, high priority"
+            mdata.display(triage, Prop.TRIAGE),
+            "Incident, some sign of a violation, high priority",
         )
         events = await self.events(run_id)
         self.assertEqual(sum(e.drop_reason == "quote_not_in_text" for e in events), 1)
