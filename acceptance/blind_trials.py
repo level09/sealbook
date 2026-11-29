@@ -8,6 +8,7 @@ licence is non-commercial, so the trials stay in instance/blind/, which git igno
 and never reach a server; only scores and lessons are written down (docs/blind.md).
 
     uv run --with pyarrow python -m acceptance.blind_trials split
+    uv run --with pyarrow python -m acceptance.blind_trials draw sealed2 3 5 2026
 """
 
 import json
@@ -28,6 +29,11 @@ WITNESS = re.compile(
 # before trial reads "PLEADED GUILTY" and is not the verdict.
 # Later trials also write "Verdict, Not guilty."
 VERDICT = re.compile(r"(?<!PLEADED )\b(?:NOT )?GUILTY\b|\bVerdict[,:.]")
+# Argument on the law after the evidence tells which way the bench leans: a
+# submission of no case, the ruling on it, the summing up. Withheld like a verdict.
+LAW = re.compile(
+    r"submitted that there was no case|no case to go to the [Jj]ury|summing up"
+)
 COUNSEL = re.compile(r"\s*(?:MESSRS?\.|MR\.).*$")
 WORDS = {"THE", "PRISONER", "PRISONERS", "COURT", "JURY", "WITNESS", "DEFENCE"}
 # A session heading, not a witness: "BEFORE THE COMMON SERJEANT. (Thursday, April 25.)"
@@ -40,7 +46,11 @@ def split(text: str) -> tuple[dict[str, str], str]:
     """The case files of one trial, and the withheld rest from the verdict on."""
     # "(prisoner, on oath.) At" reads as "(prisoner, on oath). At", as other roles do.
     text = HEADING.sub("", text).replace(".) ", "). ")
-    cut = VERDICT.search(text)
+    cut = min(
+        (m for m in (VERDICT.search(text), LAW.search(text)) if m),
+        key=lambda m: m.start(),
+        default=None,
+    )
     evidence, withheld = (
         (text[: cut.start()], text[cut.start() :]) if cut else (text, "")
     )
@@ -90,13 +100,52 @@ def write(trial: dict) -> Path:
     return out
 
 
+def draw(rows: list[dict], name: str, guilty: int, acquitted: int, seed: int) -> list:
+    """A fresh set: one defendant, one plain verdict, 1875 on (the witness format
+    split reads), long enough to weigh, at least three witnesses, never drawn
+    before. More acquittals than the Proceedings hold, so always yes cannot pass."""
+    import random
+
+    seen = set(json.loads((ROOT / "picked.json").read_text()))
+    pool = {"guilty": [], "notGuilty": []}
+    for r in rows:
+        verdicts = {v["category"] for v in r["verdicts"]}
+        if (
+            r["trial_id"] >= "t1875"
+            and r["trial_id"] not in seen
+            and r["n_defendants"] == 1
+            and len(verdicts) == 1
+            and verdicts <= pool.keys()
+            and 6_000 <= len(r["text"]) <= 30_000
+        ):
+            files, withheld = split(r["text"])
+            if len(files) >= 4 and withheld and "GUILTY" not in "".join(files.values()):
+                pool[verdicts.pop()].append(r["trial_id"])
+    rng = random.Random(seed)
+    got = rng.sample(sorted(pool["guilty"]), guilty)
+    got += rng.sample(sorted(pool["notGuilty"]), acquitted)
+    sets = json.loads((ROOT / "sets.json").read_text())
+    sets[name] = sorted(got)
+    (ROOT / "sets.json").write_text(json.dumps(sets, indent=1))
+    (ROOT / "picked.json").write_text(json.dumps(sorted(seen | set(got)), indent=1))
+    return got
+
+
 def main(argv: list[str]) -> None:
     import pyarrow.parquet as pq
 
-    if argv[:1] != ["split"]:
+    rows = pq.read_table(ROOT / "raw" / "trials5.parquet").to_pylist()
+    if argv[:1] == ["draw"]:
+        name, guilty, acquitted, seed = (
+            argv[1],
+            int(argv[2]),
+            int(argv[3]),
+            int(argv[4]),
+        )
+        print(name, draw(rows, name, guilty, acquitted, seed))
+    elif argv[:1] != ["split"]:
         raise SystemExit(__doc__)
     picked = json.loads((ROOT / "picked.json").read_text())
-    rows = pq.read_table(ROOT / "raw" / "trials5.parquet").to_pylist()
     for trial in (r for r in rows if r["trial_id"] in picked):
         out = write(trial)
         print(out.name, len(list((out / "files").iterdir())), "files")
@@ -118,6 +167,9 @@ assert split(
     "00 charge.txt": "CLARKE, Ellen (36); forging.",
     "01 John Phillips, surveyor of taxes.txt": "JOHN PHILLIPS , surveyor of taxes. On November 12 I saw it.",
 }
+assert split(
+    "A (1); theft. ED FOX . I saw it. Mr. J submitted that there was no case. GUILTY ."
+)[1].startswith("submitted")
 assert split(
     "1. A B (2), Stealing. MR. X conducted the Prosecution. CAROL DAY . I saw "
     "him. ED FOX (Policeman). I took him. GUILTY ."
