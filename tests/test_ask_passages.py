@@ -40,5 +40,15 @@ class PickTest(unittest.TestCase):
             self.assertEqual(ask.pick([far, near], [claim]), [near])
 
 
+class FictionTest(unittest.TestCase):
+    def test_the_case_study_notice_is_not_read_as_evidence(self):
+        for text in (
+            "Mill Bridge today.\n\nFictional: the account, the caption and the date are invented.\n",
+            'Mill Bridge today.\nFictional document for the Sealbook case study "X".',
+            "Mill Bridge today.\nFictional. Every name, business and place in this case is invented.",
+        ):
+            self.assertEqual(ask.FICTION.sub("", text).strip(), "Mill Bridge today.")
+
+
 if __name__ == "__main__":
     unittest.main()

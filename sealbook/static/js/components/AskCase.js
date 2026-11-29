@@ -82,7 +82,7 @@ export const AskCase = {
           <li v-for="(s, i) in q.sentences" :key="i">
             <template v-if="s.text"><span dir="auto">{{ s.text }}</span>
               <sup class="ask-refs"><a v-for="g in refs(q, s.claims)" :key="g.href" :href="g.href" :title="g.title" :aria-label="'Source ' + g.n + ': ' + g.title">{{ g.n }}</a></sup>
-              <details class="ask-claims"><summary>{{ s.claims.length }} claim{{ s.claims.length > 1 ? 's' : '' }} cited</summary>
+              <details class="ask-claims"><summary title="Claims from one file, and files a reviewer matched as copies, count as one source.">{{ s.claims.length }} claim{{ s.claims.length > 1 ? 's' : '' }} from {{ s.origins }} separate source{{ s.origins > 1 ? 's' : '' }}</summary>
                 <ul><li v-for="c in s.claims" :key="c.id"><i class="ti" :class="c.decided ? 'ti-circle-check' : 'ti-circle-dashed'" :title="c.decided ? 'accepted' : 'not yet decided'" aria-hidden="true"></i> {{ c.field }}: <span dir="auto">{{ c.value }}</span><template v-if="c.when">, {{ c.when }}</template></li></ul>
               </details>
             </template>

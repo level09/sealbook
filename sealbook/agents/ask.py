@@ -19,7 +19,7 @@ from sealbook.agents import brief, read, standing, tasks
 from sealbook.discovery.evidence import copy_reason, granted
 from sealbook.discovery.models import SearchChunk
 from sealbook.discovery.service import available
-from sealbook.ledger import write
+from sealbook.ledger import origins, write
 from sealbook.ledger.contracts import Prop, Tier
 from sealbook.ledger.models import Blob, Payload, Run, Statement, StatementTier
 from sealbook.monitor import data as mdata
@@ -29,7 +29,7 @@ from sealbook.settings import Config
 
 TOOL = "ask"
 AGENT = "Case questions"
-VERSION = "ask-6"
+VERSION = "ask-7"
 # The answer call reads at most this many screened claims, about 16k tokens; the rest
 # are counted. The screen keeps about two in three (254 to 166 on a local case,
 # 2026-11-25), so a cap of 40 cut the claims that answered.
@@ -39,6 +39,13 @@ ANSWER_CAP = 200
 # around the claims the screen kept first. ponytail: rank the rest by meaning when
 # cases outgrow it.
 PASSAGE_CHARS = 40_000
+# The notice Sealbook prints on its own fictional case-study files, so they never
+# pass as real. It is about the file, not evidence in it: read as a passage, it
+# made Ask doubt the date the old-footage case turns on (2026-11-29).
+FICTION = re.compile(
+    r"Fictional(?:: the account[^\n]*|\. Every name[^\n]*"
+    r"| document for the Sealbook case study[^\n]*)"
+)
 PASSAGE_ID = uuid.UUID("6f1d3c2a-4b5e-4c7d-9e8f-0a1b2c3d4e5f")
 SENTENCES = 6
 # The answer call thinks a little: with no reasoning the default fast model returned
@@ -85,7 +92,10 @@ ANSWER = (
     "whose field is passage is a stretch of a source in its own words: use it for "
     "what the other claims miss, such as what someone said, did or saw, how far a "
     "witness can be believed, or an account that cuts the other way, and cite it "
-    "like any claim; where a claim says the same, cite the claim. Write two "
+    "like any claim; where a claim says the same, cite the claim. Weigh support "
+    "by independent sources, not by how many claims: several claims from one "
+    "source are one source, and each group in copies is one source, copies of one "
+    "recording. Write two "
     "to six short plain sentences, and cite in claims "
     "every handle a sentence rests on. Say what the sources say, not what is "
     "true: 'Two sources place Dale Corrin at the Crown and Anchor on 14 March.' "
@@ -211,6 +221,8 @@ async def ask(c) -> str:
                 for a, b in apart
                 if {a, b} <= here and names.get(a) and names.get(b)
             ],
+            # Files a reviewer confirmed as one recording: one source.
+            "copies": copies(claims),
         }
         got = await read.ask(c, name, system, p, schema, fixed, check, reasoning)
         raw.append(got["raw"])
@@ -219,6 +231,12 @@ async def ask(c) -> str:
         if not got["valid"]:
             dropped["invalid"] = dropped.get("invalid", 0) + 1
         return got["answer"]
+
+    def copies(claims) -> list:
+        groups = {}
+        for sha in dict.fromkeys(x.source for x in claims):
+            groups.setdefault(case.origin(sha), []).append(case.docs[sha]["title"])
+        return [g for g in groups.values() if len(g) > 1]
 
     # One label per person: two people with one name would read as one, since the
     # same about means one person. A repeated name gets a number, first seen first.
@@ -407,7 +425,7 @@ async def _case(db, investigation: str) -> read.Case:
             subject=f"blob:{sha}",
             person=None,
             prop="passage",
-            text=ch.text,
+            text=FICTION.sub("", ch.text).strip(),
             lo=None,
             hi=None,
             source=sha,
@@ -418,6 +436,10 @@ async def _case(db, investigation: str) -> read.Case:
         )
         for ch, sha in chunks
     ]
+    case.passages = [x for x in case.passages if x.text]
+    # Files a reviewer confirmed as one recording are one source, the rule the
+    # trust gate counts origins by: ten re-uploads of one clip are not ten sources.
+    case.origins = await origins.groups(db, set(case.docs))
     return case
 
 
@@ -507,6 +529,7 @@ async def show(db, user, investigation: str) -> dict:
                 {
                     "text": s["text"],
                     "locked": [],
+                    "origins": len({case.origin(x.source) for x in claims}),
                     "claims": [
                         {
                             "id": str(x.id),

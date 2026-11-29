@@ -24,9 +24,10 @@ from sealbook.agents import ask, conclude, read
 from sealbook.app import create_app
 from sealbook.cases import conclusions
 from sealbook.cases.service import ensure
-from sealbook.ledger.contracts import Prop, Tier
+from sealbook.ledger.contracts import Prop, StatementIn, Tier
 from sealbook.ledger.models import Blob, Payload, Run, Statement, StatementTier
 from sealbook.ledger.write import (
+    append,
     principal_for_user,
     record_acquisition,
     verify_db,
@@ -993,7 +994,22 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                 },
             )
             await seed.done(run, 1)
-            await seed.review(self.human, match, verdict, "the sound lines up")
+            # Accepting a match names how the files relate, as Review requires.
+            await append(
+                s,
+                StatementIn(
+                    subject=f"statement:{match.id}",
+                    prop=Prop.REVIEW,
+                    value={"verdict": verdict, "reason": "the sound lines up"}
+                    | (
+                        {"relationship": "same_recording"}
+                        if verdict == "accept"
+                        else {}
+                    ),
+                    author_id=self.human.id,
+                ),
+                sign=seed.assertion,
+            )
             await s.commit()
             self.clips = dict(seed.blobs)
             return match
@@ -1012,8 +1028,13 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(item["accepted_by"], "clerk")
         # Ask reads the match as a claim it can cite, with the other file by title.
         async with ext.async_session_factory() as s:
-            [copy] = [c for c in (await ask._case(s, CASE)).claims if c.id == match.id]
+            case = await ask._case(s, CASE)
+            [copy] = [c for c in case.claims if c.id == match.id]
         self.assertEqual(copy.prop, "same_media_as")
+        # Accepted copies are one origin: Ask counts them as one source.
+        self.assertEqual(
+            case.origin(self.clips["viral"]), case.origin(self.clips["original"])
+        )
         self.assertIn("Weather video", copy.text)
 
         await self.write(
@@ -1086,6 +1107,11 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         match = await self.matched(verdict=None)
         async with ext.async_session_factory() as s:
             self.assertEqual((await conclusions.citeable(s, CASE))["matches"], [])
+            case = await ask._case(s, CASE)
+        # Until a reviewer accepts it, a match joins no origins.
+        self.assertNotEqual(
+            case.origin(self.clips["viral"]), case.origin(self.clips["original"])
+        )
         status, body = await self.post(
             await self.client(),
             "/api/review/conclusions/options",
