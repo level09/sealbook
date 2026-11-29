@@ -37,6 +37,7 @@ from sealbook.packages import service as packages
 from sealbook.packages.models import Brief, Sentence
 from sealbook.people.data import erase
 from sealbook.review import todo
+from sealbook.runs.routes import RouteError
 from sealbook.runs.worker import process
 from sealbook.settings import Config
 from tests.passkey import SoftPasskey
@@ -663,6 +664,9 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
 
         async def spy(c, name, system, payload, *rest):
             sent.append((name, payload))
+            if name == "ask_settle":
+                # The checks call fails after a good answer: the answer stays.
+                raise RouteError("cloud-zdr unreachable")
             return await real(c, name, system, payload, *rest)
 
         with mock.patch.object(read, "ask", spy):
@@ -695,6 +699,9 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         for s in item["sentences"]:
             self.assertTrue(s["claims"])
             self.assertIn("Example", " ".join(c["value"] for c in s["claims"]))
+            # No name is sent beside a claim: it could come from an unrevealed file.
+            self.assertTrue(all("name" not in c for c in s["claims"]))
+        self.assertEqual(item["settle"], [])
 
     def test_ask_validate_drops_uncited_foreign_and_handle_sentences(self):
         h = read.Handles()

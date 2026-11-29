@@ -50,5 +50,26 @@ class FictionTest(unittest.TestCase):
             self.assertEqual(ask.FICTION.sub("", text).strip(), "Mill Bridge today.")
 
 
+class FictionScopeTest(unittest.TestCase):
+    def test_a_real_source_keeps_its_own_words(self):
+        text = "Fictional: the account given by the officer was false."
+        self.assertEqual(ask.FICTION.sub("", text), text)
+
+
+class LockedTest(unittest.TestCase):
+    def test_a_copy_match_needs_both_files_revealed(self):
+        from types import SimpleNamespace
+
+        match = passage("a", 0, 5)
+        case = SimpleNamespace(
+            depends={match.id: ("b",)},
+            docs={"a": {"sensitive": False}, "b": {"sensitive": True}},
+        )
+        with mock.patch.object(ask, "granted", lambda sha: False):
+            self.assertEqual(ask.locked(case, match), ["b"])
+        with mock.patch.object(ask, "granted", lambda sha: sha == "b"):
+            self.assertEqual(ask.locked(case, match), [])
+
+
 if __name__ == "__main__":
     unittest.main()

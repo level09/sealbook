@@ -89,6 +89,8 @@ class Case:
     passages: list = field(default_factory=list)
     # Source sha -> the origin it is a copy of, by accepted copy matches (`ask`).
     origins: dict = field(default_factory=dict)
+    # Claim id -> other files a reader must have revealed to read it (`ask`).
+    depends: dict = field(default_factory=dict)
 
     def origin(self, sha: str) -> str:
         return self.origins.get(sha, sha)
