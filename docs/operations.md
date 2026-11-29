@@ -340,7 +340,7 @@ failing. The capture run records the version it used.
 ## Hosted demo with Docker Compose
 
 `docker-compose.yml` runs PostgreSQL with PostGIS and pgvector, Redis, the app
-(`website`), the queue (`runner`, `stk runner`) and Caddy, which obtains the TLS
+(`website`), the queue (`runner`, `stk runner`, two replicas that share it by lease, so one person's question does not wait behind another's; not three, since each that transcribes loads the 2 GB speech model on the 8 GB server) and Caddy, which obtains the TLS
 certificate for `STK_HOST`. Evidence bytes and the speech model live in the
 `instance-data` volume that the app and the runner share. Put the host's DNS record in
 place first, then write `.env` with `SECRET_KEY`, `SECURITY_PASSWORD_SALT`,
