@@ -538,3 +538,29 @@ line read well in every run and is the part worth testing on its own.
 - Document and person relation proposals are counted, not scored.
 - Live numbers are one run of one model at temperature 0 on a laptop shared with
   other work.
+
+## Seven languages, 2026-11-29
+
+Can Sealbook read and find evidence outside English and Arabic? Nine synthetic posts
+and statements (`acceptance/extract/multilingual.json`) in Russian, Ukrainian,
+Chinese, Spanish, Persian, French and Turkish, each person also given a Latin
+spelling, two with no person and no event. `eval_extract.py --posts` on the default
+extraction model (Claude Haiku 5.5, cloud-zdr), two trials each:
+
+| | Result |
+| --- | --- |
+| People found | 13 of 13, in every language |
+| Invented people, invented events | 0, 0 |
+| Event town | 6 or 7 of 7 |
+| Extracted name meets its Latin spelling on the name keys | 12 of 13; Persian رضا and Reza do not (ض read as d, spoken z) |
+
+`eval_search_languages.py`: an English question about each event (no word of the
+post's language) ranks its post first in 7 of 7 with text-embedding-3-large. Nine
+posts, and the question names the town, so this is a first check, not a benchmark.
+
+What the first run taught: a town named only as where a witness lives is not where the
+event happened, and extraction rightly gave such events no town; the posts now say
+where each event happened. A Russian name is quoted in the case the text uses
+("Дмитрия Кузнецова" for Дмитрий Кузнецов): the stored name is that form, its name
+keys are the same, so the linker still proposes the pair; the eval counts key-equal
+names as one. Speech in these languages is not measured: no recordings yet.

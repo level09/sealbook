@@ -1,0 +1,138 @@
+{
+ "note": "Synthetic statements and posts in seven languages, written for this eval; every person, place and outlet is invented or generic. people: what extraction must find, in the text's own script. latin: each person's Latin spelling, which the name keys must meet. towns: where a reported event happened. A post with no people and no towns tests invention. Each town is where the text says the event happened, not where a witness lives: extraction rightly names no town for an event the text does not place (first run, 2026-11-29). query: an English question an investigator might ask without reading the language; search must rank its post first (eval_search_languages.py).",
+ "posts": [
+  {
+   "id": "ru1",
+   "lang": "ru",
+   "text": "Я, Ольга Сергеевна Миронова, живу в Белгороде. 12 марта 2026 года около 22:00 в Белгороде, у дома 14 на улице Садовой, двое мужчин силой затолкали моего соседа Дмитрия Кузнецова в белый фургон и уехали. Водитель, мужчина лет сорока, не представился. Больше я Дмитрия не видела.",
+   "people": [
+    "Ольга Сергеевна Миронова",
+    "Дмитрий Кузнецов"
+   ],
+   "latin": {
+    "Ольга Сергеевна Миронова": "Olga Sergeyevna Mironova",
+    "Дмитрий Кузнецов": "Dmitry Kuznetsov"
+   },
+   "towns": [
+    "Белгород"
+   ],
+   "query": "two men forced a neighbour into a white van in Belgorod"
+  },
+  {
+   "id": "uk1",
+   "lang": "uk",
+   "text": "Харків. Вчора ввечері під час обстрілу району Салтівка поранено двох людей. Лікарка Ірина Бондаренко повідомила, що стан постраждалих стабільний. Джерело: Харківські новини.",
+   "people": [
+    "Ірина Бондаренко"
+   ],
+   "latin": {
+    "Ірина Бондаренко": "Iryna Bondarenko"
+   },
+   "towns": [
+    "Харків"
+   ],
+   "query": "a doctor reports people wounded in shelling in Kharkiv"
+  },
+  {
+   "id": "zh1",
+   "lang": "zh",
+   "text": "证人陈建国陈述：2026年3月14日晚上九点左右，我在成都市武侯区看到李明华被两名穿便衣的男子带上一辆黑色轿车。之后他的家人一直联系不上他。",
+   "people": [
+    "陈建国",
+    "李明华"
+   ],
+   "latin": {
+    "陈建国": "Chen Jianguo",
+    "李明华": "Li Minghua"
+   },
+   "towns": [
+    "成都"
+   ],
+   "query": "plainclothes men took a man into a black car in Chengdu"
+  },
+  {
+   "id": "es1",
+   "lang": "es",
+   "text": "Declaración de María Fernanda López Ruiz. El 3 de febrero de 2026, hacia las 23:00, en Ciudad Juárez, dos hombres armados obligaron a su hermano Javier López Ruiz a subir a una camioneta gris. Desde entonces la familia no sabe nada de él.",
+   "people": [
+    "María Fernanda López Ruiz",
+    "Javier López Ruiz"
+   ],
+   "latin": {
+    "María Fernanda López Ruiz": "Maria Fernanda Lopez Ruiz",
+    "Javier López Ruiz": "Javier Lopez Ruiz"
+   },
+   "towns": [
+    "Ciudad Juárez"
+   ],
+   "query": "armed men made her brother get into a grey pickup in Ciudad Juarez"
+  },
+  {
+   "id": "fa1",
+   "lang": "fa",
+   "text": "شهادت: من، مریم احمدی، هستم. شب ۲۰ دی ۱۴۰۴ در تبریز، برادرم رضا احمدی توسط سه مأمور لباس شخصی در خانه‌اش بازداشت شد و از آن زمان خبری از او نداریم.",
+   "people": [
+    "مریم احمدی",
+    "رضا احمدی"
+   ],
+   "latin": {
+    "مریم احمدی": "Maryam Ahmadi",
+    "رضا احمدی": "Reza Ahmadi"
+   },
+   "towns": [
+    "تبریز"
+   ],
+   "query": "plainclothes agents arrested a brother at his home in Tabriz"
+  },
+  {
+   "id": "fr1",
+   "lang": "fr",
+   "text": "Témoignage de Claire Dubois, infirmière. Le 8 janvier 2026 à Goma, Jean-Baptiste Mukendi a été blessé par balle près du marché central ; elle l'a soigné. Selon Radio Okapi, trois autres civils ont été touchés.",
+   "people": [
+    "Claire Dubois",
+    "Jean-Baptiste Mukendi"
+   ],
+   "latin": {
+    "Claire Dubois": "Claire Dubois",
+    "Jean-Baptiste Mukendi": "Jean-Baptiste Mukendi"
+   },
+   "towns": [
+    "Goma"
+   ],
+   "query": "a man was shot near the central market in Goma"
+  },
+  {
+   "id": "tr1",
+   "lang": "tr",
+   "text": "Tanık ifadesi: Ayşe Yılmaz, 5 Mart 2026 gecesi Diyarbakır'da kardeşi Mehmet Yılmaz'ın evine polis baskını yapıldığını ve Mehmet'in gözaltına alındığını anlattı.",
+   "people": [
+    "Ayşe Yılmaz",
+    "Mehmet Yılmaz"
+   ],
+   "latin": {
+    "Ayşe Yılmaz": "Ayse Yilmaz",
+    "Mehmet Yılmaz": "Mehmet Yilmaz"
+   },
+   "towns": [
+    "Diyarbakır"
+   ],
+   "query": "police raided a brother's house in Diyarbakir and detained him"
+  },
+  {
+   "id": "ru2",
+   "lang": "ru",
+   "text": "Погода в Новосибирске: завтра ожидается снег, температура до минус 15 градусов. Подписывайтесь на наш канал «Сибирь Сегодня».",
+   "people": [],
+   "latin": {},
+   "towns": []
+  },
+  {
+   "id": "zh2",
+   "lang": "zh",
+   "text": "#成都美食# 今天在春熙路吃了一碗担担面，太好吃了！推荐给大家 @美食博主小王",
+   "people": [],
+   "latin": {},
+   "towns": []
+  }
+ ]
+}
