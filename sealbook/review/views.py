@@ -134,6 +134,12 @@ async def _statement_in(db, item: dict, author: uuid.UUID) -> StatementIn:
         if "undo" in item:
             # Undo retracts the review itself; the reviewed statement's tier follows.
             st = await _target(db, uuid.UUID(item["undo"]), Prop.REVIEW)
+            # The gate honours any attested retraction, so authorship is checked
+            # here, as for a gesture's undo.
+            if st.author_id != author:
+                abort(
+                    403, description="only the analyst who signed a review can undo it"
+                )
             try:
                 await collaboration.check_reviewer(
                     db, await db.get(Statement, statement_id(st.subject)), current_user

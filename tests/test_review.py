@@ -254,6 +254,12 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(gestures, ["review_accept"])
 
+        # Only the analyst who signed a review may undo it.
+        await self.colleague()
+        other = await self.client("colleague@example.com")
+        status, _ = await self.start(other, {"undo": done["review"]})
+        self.assertEqual(status, 403)
+
         status, undone = await self.review(client, {"undo": done["review"]})
         self.assertEqual((status, undone["tier"]), (200, "unconfirmed"), undone)
         self.assertEqual((await self.queue(client))[0], [str(st.id)])
