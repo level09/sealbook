@@ -1,7 +1,10 @@
 /* The four case studies: the cards on the home page and one page per case. */
 
 /* Home: the cases section sits outside the chain, after How it works. */
-.part.cases { max-width: none; margin: 0 0 120px; scroll-margin-top: calc(var(--head) + 16px); }
+.part.cases { max-width: none; margin: 0 0 120px 64px; padding: 64px 48px 56px; border-radius: 12px; background: var(--paper-2); scroll-margin-top: calc(var(--head) + 16px); }
+/* A panel of the darker paper, inset from the spine like the seal finale: the long
+   run of one surface between the opening and the six jobs gets one change of ground. */
+@media (max-width: 900px) { .part.cases { margin-left: 34px; padding: 40px 22px 36px; } }
 .cases > p { max-width: 62ch; }
 .case-grid { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 36px; }
 .case-card a { display: grid; gap: 0; color: var(--ink); text-decoration: none; }
