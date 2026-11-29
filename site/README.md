@@ -26,6 +26,10 @@ to text run. It needs local Postgres with CREATEDB, the downloaded speech model
 from the throwaway app run and writes every other key back unchanged; it needs
 Postgres only.
 
+`uv run python site/build_ask.py` rewrites the live Ask card in "Six jobs" from the
+newest Ask answer on case-unwritten-name in the local database, as the app shows it
+(`js/ask-live.js` lights a source from its number and back).
+
 ## Preview
 
 ```sh
