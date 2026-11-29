@@ -106,7 +106,35 @@ def natural(name: str) -> str:
 _PERSIAN = str.maketrans(
     {"ک": "ك", "ی": "ي", "ۀ": "ه", "پ": "p", "چ": "ch", "ژ": "zh", "گ": "g"}
 )
-_CJK = re.compile(r"[㐀-䶿一-鿿豈-﫿]+")
+_CJK = re.compile("[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
+# Two-character Chinese surnames, the common ones; any other name splits after its
+# first character (欧阳娜娜 is Ouyang Nana, not Ou Yangnana).
+_COMPOUND = {
+    "欧阳",
+    "司马",
+    "诸葛",
+    "上官",
+    "东方",
+    "皇甫",
+    "尉迟",
+    "公孙",
+    "慕容",
+    "令狐",
+    "夏侯",
+    "长孙",
+    "宇文",
+    "司徒",
+    "端木",
+    "歐陽",
+    "諸葛",
+    "東方",
+    "長孫",
+}
+
+
+def _chinese(run: str) -> str:
+    cut = 2 if run[:2] in _COMPOUND and len(run) > 2 else 1
+    return f" {anyascii(run[:cut])} {anyascii(run[cut:])} "
 
 
 def _latin(text: str) -> str:
@@ -114,11 +142,8 @@ def _latin(text: str) -> str:
     language has keys: Иван is ivan, José jose, Ελένη eleni. Before this only Latin
     a to z and Arabic letters made keys, and a Cyrillic or Chinese name made none.
     A Chinese name is one surname character and a given name written as one word
-    (王小明, Wang Xiaoming)."""
-    text = _CJK.sub(
-        lambda m: f" {anyascii(m[0][0])} {''.join(anyascii(c) for c in m[0][1:])} ",
-        text.translate(_PERSIAN),
-    )
+    (王小明, Wang Xiaoming), two characters for a compound surname."""
+    text = _CJK.sub(lambda m: _chinese(m[0]), text.translate(_PERSIAN))
     return "".join(c if c.isascii() or "؀" <= c <= "ۿ" else anyascii(c) for c in text)
 
 

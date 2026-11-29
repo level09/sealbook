@@ -312,16 +312,18 @@ NAME_ORDER = {Tier.ACCEPTED: 0, Tier.CORROBORATED: 1, Tier.UNCONFIRMED: 2}
 NAMES = {Prop.NAME, Prop.FATHER_NAME, Prop.MOTHER_NAME}
 
 
-def script(text: str) -> str:
-    """The writing system of a value's first letter (LATIN, ARABIC, CYRILLIC, CJK,
-    ...), from its Unicode name; LATIN when it has no letter."""
-    first = next((c for c in text if c.isalpha()), "")
-    return unicodedata.name(first, "LATIN").split()[0] if first else "LATIN"
+def scripts(text: str) -> frozenset:
+    """The writing systems of a value's letters (LATIN, ARABIC, CYRILLIC, CJK, ...),
+    from their Unicode names. All of them, not the first: "A. خالد" mixes two and
+    must still meet "A. Khaled" on keys."""
+    return frozenset(
+        unicodedata.name(c, "LATIN").split()[0] for c in text if c.isalpha()
+    )
 
 
 def same_value(prop: str, a: str, b: str) -> bool:
     """One field's two values name the same thing, as the linker counts it."""
-    if prop in NAMES and script(a) != script(b):
+    if prop in NAMES and scripts(a) != scripts(b):
         # Across scripts only consonant keys can compare (خالد, Khaled; Иван, Ivan).
         # Within one script the text decides, so Hasan and Husayn stay different names.
         # ponytail: keys drop vowels, so حسن and Husayn match; needs a vowelled key.
