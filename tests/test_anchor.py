@@ -237,6 +237,15 @@ class AnchorTest(unittest.IsolatedAsyncioTestCase):
             ):
                 self.assertFalse(await anchored(s, [1]))
 
+    async def test_a_signer_off_the_pin_list_is_refused_at_stamping(self):
+        await self.statements(1)
+        with mock.patch.object(Config, "TSA_CERT_SHA256", ["00" * 32]):
+            _, errors = await run_once(self.Session, self.client)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("tsa", errors[0])
+        async with self.Session() as s:
+            self.assertFalse(await anchored(s, [1]))
+
     async def test_tsa_signer_must_be_pinned(self):
         await self.statements(1)
         await run_once(self.Session, self.client)

@@ -1236,15 +1236,24 @@ async def blob_page(db: AsyncSession, sha: str) -> dict | None:
 async def document_page(
     db: AsyncSession, sha: str, revealed: bool = False
 ) -> dict | None:
+    from sealbook.discovery.service import available
+
     page = await blob_page(db, sha)
     if page is None:
         return None
     blob = await db.get(Blob, sha)
-    try:
-        text = blob_text(blob)
-        error = None
-    except (RuntimeError, OSError) as exc:
-        text, error = None, str(exc)
+    # Erased material stays on disk until physical erasure; it must not be served.
+    erased = not await db.scalar(
+        select(available(Blob.sha256)).where(Blob.sha256 == sha)
+    )
+    if erased:
+        text, error = None, "this source was erased"
+    else:
+        try:
+            text = blob_text(blob)
+            error = None
+        except (RuntimeError, OSError) as exc:
+            text, error = None, str(exc)
     masked = text is not None and page["sensitive"] and not revealed
     statements = await statement_rows(
         db,
@@ -1256,6 +1265,7 @@ async def document_page(
         "text": mask(text) if masked else text,
         "text_masked": masked,
         "bytes_error": error,
+        "erased": erased,
         "statements": statements,
     }
 

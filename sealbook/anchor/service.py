@@ -120,7 +120,9 @@ async def tsa_stamp(client: httpx2.AsyncClient, url: str, root: str) -> bytes:
         headers={"Content-Type": "application/timestamp-query"},
     )
     r.raise_for_status()
-    info = tsa_check(r.content, root)
+    # A configured pin refuses a wrong signer here, so its receipt never counts
+    # toward a package; unpinned, verify-anchors reports every receipt as unpinned.
+    info = tsa_check(r.content, root, set(Config.TSA_CERT_SHA256) or None)
     if info["nonce"].native != nonce:
         raise ValueError("TSA nonce mismatch")
     return r.content
