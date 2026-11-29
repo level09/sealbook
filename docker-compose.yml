@@ -66,8 +66,12 @@ services:
       timeout: 10s
       retries: 3
 
+  # Two runners share the queue (leases, and the standing-task tick locks its rows),
+  # so one person's question no longer waits behind another's. Not three: each that
+  # transcribes loads the speech model, about 2 GB, on an 8 GB server (2026-11-29).
   runner:
-    container_name: runner
+    deploy:
+      replicas: 2
     restart: unless-stopped
     build: .
     command: ["python", "-m", "stk", "runner"]
