@@ -96,6 +96,20 @@ withholds argument on the law and the bench's remarks like a verdict. With the
 Recorder's words in, t18810110-165 read not guilty; rerun on clean files, it read
 guilty.
 
+## Credibility runs (2026-11-29, the 18 seen trials as development)
+
+The six development trials and both sealed sets, all seen now, make an 18 trial
+development set: 9 convictions, 9 acquittals, so always yes and always no each score
+9. ask-6 scores 11 (5, 2, 4 across the three sets).
+
+| Run | Score | What it showed |
+| --- | --- | --- |
+| ask-7: a first call weighs each source's account on its own merits (contradictions, what the witness could know, interest, concessions, confirmation); the answer weighs by it and cites the claims beneath | 7 of 18 | Every answer that came back leaned guilty, and the self-defence acquittal ask-6 reached flipped. Two runs failed (one network, one weighing past its length). Reverted. |
+| ask-6 with the answer thinking hard (reasoning high) | 10 of 18 | 17 of 18 lean guilty. Thinking longer did not change which way it leans. |
+
+Neither beat ask-6, so the 30 fresh trials drawn for the measure (`draw sealed3 15 15
+2027`, none recalled by the model) stay sealed for a candidate that does.
+
 ## Lessons
 
 1. **People named by role.** Witnesses say "the prisoner", "him", "Frank"; nothing tied
@@ -137,3 +151,8 @@ guilty.
    witness's credit, a gap the defence pressed) is in the files, but only a reading
    of credibility weighs it. That is the open problem, and the next measure needs
    more trials than twelve to show a change.
+11. **Neither a weighing step nor harder thinking moves the lean.** Across wording,
+   a per-account credibility pass and high reasoning, the model leans toward the
+   account the record tells at length. The written Proceedings may simply not hold
+   what a jury acquitted on (demeanour, how a witness stood up in court); a test
+   that could tell would score people reading the same files.
