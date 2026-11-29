@@ -33,6 +33,8 @@ VERDICT = re.compile(r"(?<!PLEADED )\b(?:NOT )?GUILTY\b|\bVerdict[,:.]")
 # submission of no case, the ruling on it, the summing up. Withheld like a verdict.
 LAW = re.compile(
     r"submitted that there was no case|no case to go to the [Jj]ury|summing up"
+    r"|\bthe (?:RECORDER|COMMON SERJEANT|JUDGE|Recorder|Common Serjeant|Judge) "
+    r"(?:expressed|stated|held|ruled|thought|considered|said that)"
 )
 COUNSEL = re.compile(r"\s*(?:MESSRS?\.|MR\.).*$")
 WORDS = {"THE", "PRISONER", "PRISONERS", "COURT", "JURY", "WITNESS", "DEFENCE"}
@@ -170,6 +172,9 @@ assert split(
 assert split(
     "A (1); theft. ED FOX . I saw it. Mr. J submitted that there was no case. GUILTY ."
 )[1].startswith("submitted")
+assert split(
+    "A (1); perjury. ED FOX . I saw it. Then the RECORDER expressed an opinion. NOT GUILTY ."
+)[1].startswith("the RECORDER")
 assert split(
     "1. A B (2), Stealing. MR. X conducted the Prosecution. CAROL DAY . I saw "
     "him. ED FOX (Policeman). I took him. GUILTY ."

@@ -1,7 +1,7 @@
 # Blind trials
 
-Can Sealbook reach a court's verdict from the evidence alone? Ten Old Bailey trials
-(1875 to 1912), each split into the charge, one file per witness and the defendant's
+Can Sealbook reach a court's verdict from the evidence alone? Eighteen Old Bailey
+trials (1875 to 1912), each split into the charge, one file per witness and the defendant's
 account, with the verdict, sentence and anything said after them withheld. The
 Proceedings are CC BY-NC 4.0 (Hugging Face copy `biglam/old_bailey_proceedings`,
 licence checked 2026-11-28), so the trials stay in `instance/blind/` (ignored by git)
@@ -9,13 +9,13 @@ and never reach a server; this page keeps only trial ids and scores.
 
 Harness: `acceptance/blind_trials.py` (draw with a fixed seed, split, withhold),
 `acceptance/blind_contamination.py` (the agent model is asked what it recalls of each
-trial from its charge: it recalled none of the ten), `acceptance/blind_run.py` (add
+trial from its charge: it recalled none of the eighteen), `acceptance/blind_run.py` (add
 the files to a case of their own, let the runner read them, ask one fixed question)
 and `acceptance/blind_score.py` (a judge reads only the answer, three times, and
 says whether it leans established, not established or unclear; unclear is a miss).
 
 Six trials are for development, read in full and learned from; four are sealed, run
-once at the end and never read while tuning. Each set mixes convictions and
+once at the end and never read while tuning, then a second sealed set of eight. Each set mixes convictions and
 acquittals. A score means something only beside what always saying yes or always
 saying no would get: 4 of 6 and 2 of 6 on development, 2 of 4 on sealed.
 
@@ -36,6 +36,13 @@ saying no would get: 4 of 6 and 2 of 6 on development, 2 of 4 on sealed.
 | Fixes 1 to 3, same question | 2 of 6 | Two answers lost every sentence to the validator (a quoted dash, handles in brackets); fixed in `ask.validate`. Readings got richer but still held out for direct proof. |
 | Question asks for a weighed leaning | 4 of 6 | Every answer leaned guilty, acquittals included: no better than always yes. |
 | Ask reads the files' own words (passages, ask-6) | 4 of 6, then 5 of 6 | The self-defence acquittal now reads "a weak no ... self-defence is too plausible", from the constable's and the surgeon's words: the first acquittal reached by reasoning. The burglary came back empty twice; a third, harder turn answers it (moderately yes, on Bale keeping the man in sight). |
+
+| Question asks "proven beyond reasonable doubt", Ask weighs each element (2026-11-29) | 2 of 6 | Every answer said not proven: missing direct proof of intent read as doubt. |
+| Same, with Ask told intent is read from conduct and a doubt is an innocent account the evidence supports | 2 of 6 | Now mixed, but the two fraud convictions read not proven and the fraud acquittal proven. Reverted to ask-6 and the weighed question. |
+
+Three wordings on six trials scored 2, 5 and 2. Changing the wording moved the
+threshold for guilt rather than helping Ask tell cases apart, so the prompt tuning
+stopped there.
 
 The one development miss left is the fraud acquittal (t18860628-742): the evidence
 reads strongly against the accused (his handwriting on the false paragraphs, invented
@@ -59,6 +66,35 @@ there ask whether each element of the charge is proven (intent to defraud, a fal
 statement of a present fact, reliance), and Sealbook weighs only whether the accused
 did the act. The four sealed trials are now seen; the next round needs a fresh
 sealed set, and more acquittals in both sets.
+
+## Second sealed run (2026-11-29, ask-6, run once)
+
+Eight fresh trials, drawn by `blind_trials.py draw sealed2 3 5 2026`: one defendant,
+one plain verdict, 1875 on, at least three witnesses, five acquittals so that always
+saying yes scores 3 of 8 and always saying no 5 of 8. The agent model recalled none.
+
+| Sealed 2 | Verdict | Offence | Sealbook leans | |
+| --- | --- | --- | --- | --- |
+| t18810802-751 | guilty | wounding | guilty | hit |
+| t18920111-193 | guilty | fraud | guilty | hit |
+| t19040418-398 | guilty | wounding | guilty | hit |
+| t19040725-587 | not guilty | perjury | not guilty | hit |
+| t18810110-165 | not guilty | perjury | guilty | miss |
+| t18870627-721 | not guilty | murder | guilty | miss |
+| t19100111-58 | not guilty | receiving | guilty | miss |
+| t19120514-37 | not guilty | coining | guilty | miss |
+
+**4 of 8.** Across both sealed sets that is 6 of 12, against 5 for always yes and 7
+for always no. Sealbook leans guilty in 11 of 12 and reaches one acquittal by
+reasoning (a perjury case it called close). It reasons well about who did what; it
+does not yet tell a conviction from an acquittal.
+
+Two trials first reached Ask with the bench's view inside a witness file: a ruling on
+a submission of no case (t19100111-58, and t19120423-68 of the first sealed set),
+and a Recorder telling the jury the proof was wanting (t18810110-165). The split now
+withholds argument on the law and the bench's remarks like a verdict. With the
+Recorder's words in, t18810110-165 read not guilty; rerun on clean files, it read
+guilty.
 
 ## Lessons
 
@@ -89,5 +125,15 @@ sealed set, and more acquittals in both sets.
    extraction never keeps: who struck first, a drunk prosecutor, a witness's sight
    line. The wider extraction rule of lesson 4 is set aside
    (`instance/blind/extract-acts.patch`) while passages carry it.
-8. **Weigh the elements, not only the act.** (Open.) A leaning on "did he do it"
-   convicts every fraud where the act is admitted and the intent is not proven.
+8. **Weigh the elements, not only the act.** (Tried, not kept.) A leaning on "did he
+   do it" convicts every fraud where the act is admitted and the intent is not
+   proven. Telling Ask to weigh each element at the jury's standard made it call
+   every case unproven; telling it how intent is inferred made it inconsistent.
+   Neither helped it tell cases apart.
+9. **The bench is not evidence.** A judge's ruling or remark to the jury tells which
+   way the trial leans, and the model follows it. It now goes with the verdict.
+10. **Volume is not weight.** Most files in a trial are prosecution witnesses, and
+   Ask's answer follows the bulk of the claims. What acquitted in the misses (a
+   witness's credit, a gap the defence pressed) is in the files, but only a reading
+   of credibility weighs it. That is the open problem, and the next measure needs
+   more trials than twelve to show a change.
