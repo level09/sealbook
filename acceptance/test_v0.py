@@ -746,7 +746,8 @@ class V0Acceptance(unittest.IsolatedAsyncioTestCase):
             await self.work()
         finally:
             self.model.down = False
-        self.assertEqual([r.url.host for r in self.model.calls], ["local.test"])
+        # A connection that never opened is tried once more, never on another route.
+        self.assertEqual([r.url.host for r in self.model.calls], ["local.test"] * 2)
         async with ext.async_session_factory() as s:
             cloud, local = await s.get(Run, cloud), await s.get(Run, local)
             queued = await s.scalar(
@@ -859,13 +860,13 @@ class V0Acceptance(unittest.IsolatedAsyncioTestCase):
 
     async def test_16_use_driven_queue(self):
         """A statement placed on a person's track moves ahead of untouched ones in the queue."""
-        # The transfer arrived last, so its fact sits behind an older card nobody
-        # has used (the OCR derivation) until the person view puts it on P1's track.
+        # The transfer arrived last, so its fact sits behind older cards nobody has
+        # used until the person view puts it on P1's track. (Derivation links, the
+        # old untouched card here, left the queue on 2026-11-28.)
         last_seen = str(self.s["transfer_st"][("P1", "transferred_to")][0])
-        cards = (await self.panels())["queue"]
-        untouched = next(c["id"] for c in cards if c["prop"] == "derived_from")
-        before = [c["id"] for c in cards]
-        self.assertLess(before.index(untouched), before.index(last_seen))
+        first = (await self.panels())["queue"]
+        before = [c["id"] for c in first]
+        unused = {c["id"] for c in first if not c["used"]}
         mentions = [
             self.s[k][("P1", "name")][1]
             for k in ("register_st", "post_st", "transfer_st")
@@ -876,6 +877,8 @@ class V0Acceptance(unittest.IsolatedAsyncioTestCase):
         )
         on_track = {i for step in view["track"]["steps"] for i in step["ids"]}
         self.assertIn(last_seen, on_track)
+        untouched = next(i for i in before if i in unused and i not in on_track)
+        self.assertLess(before.index(untouched), before.index(last_seen))
         cards = (await self.panels())["queue"]
         ids = [c["id"] for c in cards]
         self.assertLess(ids.index(last_seen), ids.index(untouched))
