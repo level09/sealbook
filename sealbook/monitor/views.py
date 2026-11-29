@@ -190,7 +190,7 @@ async def reveal():
         subject, result = f"statement:{sid}", {"display": data.display(value)}
     elif "blob" in item:
         page = await data.document_page(db, item["blob"], revealed=True)
-        if page is None:
+        if page is None or page["erased"]:
             abort(404)
         subject, result = f"blob:{item['blob']}", {"text": page["text"]}
     else:

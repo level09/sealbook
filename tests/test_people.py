@@ -531,6 +531,16 @@ class ErasureTest(unittest.TestCase):
                 self.assertTrue(
                     all(r["erased"] or r["prop"] == "erasure" for r in rows)
                 )
+                # The erased source's text is not served by the monitor either.
+                from sealbook.discovery.service import available
+                from sealbook.monitor.data import document_page
+
+                sha = await s.scalar(
+                    select(Blob.sha256).where(~available(Blob.sha256)).limit(1)
+                )
+                self.assertIsNotNone(sha)
+                page = await document_page(s, sha, revealed=True)
+                self.assertEqual((page["erased"], page["text"]), (True, None))
                 for query in ("حرستا", "Yousef", "يوسف خالد علي"):
                     hits = (await mcp_search(s, query, 50))["hits"]
                     self.assertFalse(
