@@ -33,8 +33,8 @@ VERDICT = re.compile(r"(?<!PLEADED )\b(?:NOT )?GUILTY\b|\bVerdict[,:.]")
 # submission of no case, the ruling on it, the summing up. Withheld like a verdict.
 LAW = re.compile(
     r"submitted that there was no case|no case to go to the [Jj]ury|summing up"
-    r"|\bthe (?:RECORDER|COMMON SERJEANT|JUDGE|Recorder|Common Serjeant|Judge) "
-    r"(?:expressed|stated|held|ruled|thought|considered|said that)"
+    r"|\b[Tt]he (?:RECORDER|COMMON SERJEANT|JUDGE|Recorder|Common Serjeant|Judge) "
+    r"(?:expressed|held|ruled|thought|considered|said that)"
 )
 COUNSEL = re.compile(r"\s*(?:MESSRS?\.|MR\.).*$")
 WORDS = {"THE", "PRISONER", "PRISONERS", "COURT", "JURY", "WITNESS", "DEFENCE"}
