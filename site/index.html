@@ -233,13 +233,13 @@
         <h3>Ask the case a question</h3>
         <dl>
           <div><dt>By hand</dt><dd>Search every file again, then write the answer and its references yourself.</dd></div>
-          <div><dt>In Sealbook</dt><dd>An agent reads the case's claims and the files' own words, and answers in a few sentences, each naming the sources it rests on and how many are separate: ten reposts of one recording count as one. Where accounts disagree, it lists what would settle it: the record, person or time to check, and what each account predicts it shows. Asked to weigh the case, it says which way the evidence leans, how strongly, what cuts against it and what would change its mind. Nothing it writes is accepted.</dd></div>
+          <div><dt>In Sealbook</dt><dd>An agent reads the case's claims and the files' own words and answers in a few sentences, each with its sources; ten reposts of one recording count as one. Where accounts disagree, it names the record to check and what each account predicts it shows. Nothing it writes is accepted.</dd></div>
         </dl>
         <a class="task-case" href="cases/unwritten-name.html">The name nobody wrote down</a>
       </div>
       <figure class="shot">
-        <img src="media/app/ask.webp" width="700" height="522" loading="lazy" alt="Ask this case: the question where and when Aron Vesk was last seen, answered in three numbered sentences, each with the sources it cites">
-        <figcaption>Every sentence carries its sources.</figcaption>
+        <img src="media/app/ask.webp" width="660" height="817" loading="lazy" alt="Ask this case: what happened to the missing person, answered in four numbered sentences, each with its sources and a count such as 3 claims from 2 separate sources, then What would settle it: check the dispatch sheet's signed-out-by field, the fuel receipts and the stand 3 CCTV, with what each account predicts">
+        <figcaption>Every sentence carries its sources, then what would settle it.</figcaption>
       </figure>
     </li>
     <li class="task">
@@ -258,7 +258,7 @@
       </figure>
     </li>
   </ol>
-  <p class="fine">Screens from the app on the synthetic cases, captured on 25 November 2026. Names, places and records in them are invented.</p>
+  <p class="fine">Screens from the app on the synthetic cases, captured on 25 and 29 November 2026. Names, places and records in them are invented.</p>
 </div>
 
 <section class="link" id="decide" data-signer="reviewer">
@@ -340,8 +340,10 @@
 
 <div class="part measured" id="measured">
   <h2>What is measured, and what is not</h2>
-  <p>The case scores above come from four synthetic cases, built so the truth is known in advance. Search, extraction and speech to text were measured the same way, on synthetic files. None of it has been measured on a real archive yet.</p>
-  <p>Real handwritten records, field recordings and an archive at full scale still need testing before the app reads real evidence. The timestamp receipts work, but this is not a certified deployment, and turning a receipt into a Bitcoin attestation is not built. Building a package needs a signing certificate on the server; the public demo has none, so packages are marked Preview there.</p>
+  <p>The case scores above come from four synthetic cases, built so the truth is known in advance. Search, extraction and speech to text were measured the same way, on synthetic files.</p>
+  <p>One test used real evidence. We gave Sealbook 18 real trials from the Old Bailey (1875 to 1912), split into the charge and each witness's statement, with the verdicts withheld; six of them were used while building it. Its leanings told convictions from acquittals well above chance (AUC about 0.75, where 0.5 is a coin toss): it leaned harder on the cases juries convicted. It still leaned guilty on most acquittals, because the written record tells the prosecution's story at length. That is why Sealbook proposes and a person decides. <a href="https://github.com/level09/sealbook/blob/master/docs/blind.md">Method and every run</a>.</p>
+  <p class="fine">Trials: The Proceedings of the Old Bailey, 1674 to 1913 (oldbaileyonline.org), CC BY-NC 4.0. Only scores and the method are published here, never the trials.</p>
+  <p>No real archive has been read at full scale yet. Real handwritten records, field recordings and a full archive still need testing before the app reads real evidence. The timestamp receipts work, but this is not a certified deployment, and turning a receipt into a Bitcoin attestation is not built. Building a package needs a signing certificate on the server; the public demo has none, so packages are marked Preview there.</p>
   <p><a href="status.html">Everything built, measured and planned, on the Status page</a></p>
 </div>
 
