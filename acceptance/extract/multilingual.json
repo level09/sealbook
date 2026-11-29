@@ -1,5 +1,5 @@
 {
- "note": "Synthetic statements and posts in seven languages, written for this eval; every person, place and outlet is invented or generic. people: what extraction must find, in the text's own script. latin: each person's Latin spelling, which the name keys must meet. towns: where a reported event happened. A post with no people and no towns tests invention. Each town is where the text says the event happened, not where a witness lives: extraction rightly names no town for an event the text does not place (first run, 2026-11-29). query: an English question an investigator might ask without reading the language; search must rank its post first (eval_search_languages.py).",
+ "note": "Synthetic statements and posts in seven languages, written for this eval; every person, place and outlet is invented or generic. people: what extraction must find, in the text's own script. latin: each person's Latin spelling, which the name keys must meet. towns: where a reported event happened. forms: other grammatical forms of a person's name the text uses. A post with no people and no towns tests invention. Each town is where the text says the event happened, not where a witness lives: extraction rightly names no town for an event the text does not place (first run, 2026-11-29). query: an English question an investigator might ask without reading the language; search must rank its post first (eval_search_languages.py).",
  "posts": [
   {
    "id": "ru1",
@@ -16,7 +16,13 @@
    "towns": [
     "Белгород"
    ],
-   "query": "two men forced a neighbour into a white van in Belgorod"
+   "query": "two men forced a neighbour into a white van in Belgorod",
+   "forms": {
+    "Дмитрий Кузнецов": [
+     "Дмитрия Кузнецова",
+     "Дмитрия"
+    ]
+   }
   },
   {
    "id": "uk1",

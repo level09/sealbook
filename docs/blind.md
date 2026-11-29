@@ -132,6 +132,13 @@ answer call scored 0.79 twice and 0.67 once, so differences of 0.1 on 18 trials 
 noise; only the credibility pass is clearly worse. The 30 sealed trials need a
 candidate whose idea, not its wording, should move separation.
 
+A review on 2026-11-29 found that re-splitting merged into the old folders: a trial
+whose stricter cut dropped a later witness kept that file, and the next load read it.
+t19120423-68 kept the prisoner's own evidence after the cut, so its rerun in the 18
+trial runs above read withheld words (it leaned guilty, an acquittal, a miss either
+way). t18950107-160 in the unopened sealed set kept a re-examination; it was never run.
+The split now replaces each folder whole, and every folder matches its split.
+
 ## Lessons
 
 1. **People named by role.** Witnesses say "the prisoner", "him", "Frank"; nothing tied

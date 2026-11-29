@@ -13,6 +13,7 @@ and never reach a server; only scores and lessons are written down (docs/blind.m
 
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -82,7 +83,10 @@ def split(text: str) -> tuple[dict[str, str], str]:
 def write(trial: dict) -> Path:
     files, withheld = split(trial["text"])
     out = ROOT / "cases" / trial["trial_id"]
-    (out / "files").mkdir(parents=True, exist_ok=True)
+    # The folder is replaced whole: a stricter cut that drops a later witness left
+    # the old file behind, and the next load read withheld words (review, 2026-11-29).
+    shutil.rmtree(out / "files", ignore_errors=True)
+    (out / "files").mkdir(parents=True)
     for name, body in files.items():
         (out / "files" / name.replace("/", "-")).write_text(body + "\n")
     (out / "answer.json").write_text(
