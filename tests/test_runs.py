@@ -34,6 +34,7 @@ from sealbook.ledger.models import (
 )
 from sealbook.ledger.write import record_acquisition, verify_db
 from sealbook.monitor import data as mdata
+from sealbook.runs import routes
 from sealbook.runs.worker import locate, valid_range, work_once
 from sealbook.settings import Config
 
@@ -282,10 +283,12 @@ class RunsTest(unittest.IsolatedAsyncioTestCase):
     async def test_local_down_fails_without_other_route(self):
         run_id = await self.queue(sensitivity="sensitive", route="local")
         down = self.transport(error=httpx2.ConnectError("refused"))
-        await work_once(self.Session, transport=down)
+        with mock.patch.object(routes, "CONNECT_RETRY_SECONDS", 0):
+            await work_once(self.Session, transport=down)
         run = await self.get_run(run_id)
         self.assertEqual(run.status, "failed")
-        self.assertEqual([r.url.host for r in self.requests], ["local.test"])
+        # Tried once more, as any connection that never opened, and never elsewhere.
+        self.assertEqual([r.url.host for r in self.requests], ["local.test"] * 2)
         self.assertFalse(await work_once(self.Session, transport=down))
 
     async def test_extract_spans_tiers_events_and_tamper(self):

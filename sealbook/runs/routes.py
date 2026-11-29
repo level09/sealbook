@@ -7,6 +7,7 @@ run may use; there is no fallback."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -213,6 +214,9 @@ def from_vision(data: dict, model: str) -> dict:
     }
 
 
+CONNECT_RETRY_SECONDS = 2.0
+
+
 async def chat(
     route: Route, body: dict, transport: httpx2.AsyncBaseTransport | None = None
 ) -> Served:
@@ -238,7 +242,14 @@ async def chat(
             else TIMEOUT
         )
         async with httpx2.AsyncClient(transport=transport, timeout=timeout) as client:
-            resp = await client.post(endpoint, json=body, headers=headers)
+            # A connection that never opened sent nothing, so one more try cannot
+            # run or bill a call twice; two blind-trial runs and two case questions
+            # failed on one ConnectTimeout each (2026-11-29).
+            try:
+                resp = await client.post(endpoint, json=body, headers=headers)
+            except (httpx2.ConnectError, httpx2.ConnectTimeout):
+                await asyncio.sleep(CONNECT_RETRY_SECONDS)
+                resp = await client.post(endpoint, json=body, headers=headers)
     except httpx2.HTTPError as exc:
         raise RouteError(f"{route} unreachable: {exc!r}") from exc
     if resp.status_code != 200:
