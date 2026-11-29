@@ -16,6 +16,7 @@ from sealbook.collaboration import live
 from sealbook.collaboration import service as collaboration
 from sealbook.discovery import service as discovery
 from sealbook.discovery.models import FindingKey
+from sealbook.guide import content
 from sealbook.guide.views import first_cards
 from sealbook.ledger import attest, offline_sigs, write
 from sealbook.ledger.contracts import Event, Prop, Refused, StatementIn, statement_id
@@ -449,7 +450,11 @@ async def todo_page():
     # A server with no evidence at all offers the case film beside Add evidence.
     empty = not await g.db_session.scalar(select(Acquisition.id).limit(1))
     return await render_template(
-        "todo/index.html", first=first, passkey=passkey, empty=empty
+        "todo/index.html",
+        first=first,
+        passkey=passkey,
+        empty=empty,
+        demo_case=content.CASE,
     )
 
 

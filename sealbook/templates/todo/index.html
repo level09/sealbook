@@ -77,7 +77,7 @@
       <a v-if="!whole" href="#" class="td-more" @click.prevent="whole = true">Show the whole brief</a>
     </section>
 
-    <template v-if="first.length && !hideFirst">
+    <template v-if="first.length && !hideFirst && (!caseSel || caseSel === demoCase)">
       <div class="td-h"><h2>New here? Try these first</h2><span>a few minutes each, on the demo case.</span><v-btn size="small" variant="text" @click="dismissFirst">Hide</v-btn></div>
       <ol class="td-first">
         <li v-for="(f, i) in first" :key="f.title" :class="{done: tried.includes(f.title)}">
@@ -153,6 +153,8 @@ const day = s => { const [y, m, d] = s.split('-'); return `${+d} ${MON[m - 1]} $
 // The item's kind, with the icons Sources and the thumbnails use.
 const KIND_ICON = {image: 'ti-photo', video: 'ti-video', audio: 'ti-volume', text: 'ti-file-text', application: 'ti-file'};
 const FIRST = JSON.parse(document.getElementById('td-first-data').textContent);
+// The starter cards open the demo case's items, so another open case hides them.
+const DEMO_CASE = {{ demo_case|tojson }};
 const PASSKEY = JSON.parse(document.getElementById('td-passkey-data').textContent);
 const EMPTY = JSON.parse(document.getElementById('td-empty-data').textContent);
 // Per-viewer conveniences only: which starter cards were opened, and whether they are hidden.
@@ -161,7 +163,7 @@ const kept = (k, v) => { try { if (v === undefined) return JSON.parse(localStora
 window.app = Vue.createApp({
   mixins: [layoutMixin], delimiters: config.delimiters,
   data: () => ({empty: EMPTY, d: null, error: '', more: {triage: false, groups: false, findings: false}, brief: null, whole: false, did: [], since: null, basis: null,
-    first: FIRST, tried: kept('sb-first-tried') || [], hideFirst: !!kept('sb-first-hide')}),
+    first: FIRST, demoCase: DEMO_CASE, tried: kept('sb-first-tried') || [], hideFirst: !!kept('sb-first-hide')}),
   computed: {
     total() { return this.d?.total || 0; },
     sinceText() {
