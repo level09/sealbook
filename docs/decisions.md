@@ -2,6 +2,7 @@
 
 | Decision | Reason and boundary |
 | --- | --- |
+| Names in any script meet through `anyascii` (2026-11-29) | Candidate pairs come from consonant keys before any model reads them, and only Latin and Arabic made keys, so a name in another script was never proposed. `anyascii` (ISC, pure Python, version 0.3.3 checked 2026-11-29) writes every script in Latin letters; Arabic keeps its own key reading. A person still confirms every join. Known limits: a short Chinese given name loses its key (王伟 keeps only Wang), Persian و read as v (Parviz) does not meet its spelling. Reverse if a model-written Latin form at extraction measures better on a multilingual case |
 | PostgreSQL remains the evidence substrate | Custody, permissions, policy, search and jobs share transactions; no second truth store |
 | Signed statements remain the factual write path | New search features produce leads or proposals, never direct person-row edits |
 | Two fingerprint layers | Picture catches visual reuse; sound catches reuse after crop or compression. Missing sound is explicit |

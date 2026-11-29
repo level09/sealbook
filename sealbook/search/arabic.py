@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from anyascii import anyascii
+
 NORMALIZE_SQL = r"""CREATE OR REPLACE FUNCTION normalize_arabic_text(input text) RETURNS text AS $$
 BEGIN
     IF input IS NULL THEN RETURN NULL; END IF;
@@ -99,9 +101,30 @@ def natural(name: str) -> str:
     return f"{found[2]} {found[1]}" if found else name
 
 
+# Persian letters outside the Arabic set the keys read: written as their Arabic
+# twins or in Latin, they were dropped, so پرویز lost its first letter.
+_PERSIAN = str.maketrans(
+    {"ک": "ك", "ی": "ي", "ۀ": "ه", "پ": "p", "چ": "ch", "ژ": "zh", "گ": "g"}
+)
+_CJK = re.compile(r"[㐀-䶿一-鿿豈-﫿]+")
+
+
+def _latin(text: str) -> str:
+    """Every script but Arabic in Latin letters, accents dropped, so a name in any
+    language has keys: Иван is ivan, José jose, Ελένη eleni. Before this only Latin
+    a to z and Arabic letters made keys, and a Cyrillic or Chinese name made none.
+    A Chinese name is one surname character and a given name written as one word
+    (王小明, Wang Xiaoming)."""
+    text = _CJK.sub(
+        lambda m: f" {anyascii(m[0][0])} {''.join(anyascii(c) for c in m[0][1:])} ",
+        text.translate(_PERSIAN),
+    )
+    return "".join(c if c.isascii() or "؀" <= c <= "ۿ" else anyascii(c) for c in text)
+
+
 def _options(name: str) -> tuple[tuple[str, ...], ...]:
     """Per name in `name`, the keys it may stand for, the likelier reading first."""
-    text = normalize(_HAMZA_AL.sub("ل", natural(name))).lower()
+    text = normalize(_latin(_HAMZA_AL.sub("ل", natural(name)))).lower()
     text = re.sub(r"\babd[oue]l", "abd al ", text)
     tokens = re.findall(r"[a-zء-غف-يʿʾʻʼ‘’']+", text)
     out: list[tuple[str, ...]] = []

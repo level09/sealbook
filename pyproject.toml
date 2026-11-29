@@ -24,6 +24,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "yt-dlp==2026.10.21",
     "playwright>=1.64.1",
+    "anyascii>=0.3.3",
 ]
 
 [project.optional-dependencies]

@@ -4,6 +4,7 @@ what the ledger says about one, name search, and erasure."""
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from collections import Counter
 from datetime import UTC, datetime
@@ -309,14 +310,20 @@ NAME_ORDER = {Tier.ACCEPTED: 0, Tier.CORROBORATED: 1, Tier.UNCONFIRMED: 2}
 
 
 NAMES = {Prop.NAME, Prop.FATHER_NAME, Prop.MOTHER_NAME}
-ARABIC = re.compile(r"[\u0600-\u06ff]")
+
+
+def script(text: str) -> str:
+    """The writing system of a value's first letter (LATIN, ARABIC, CYRILLIC, CJK,
+    ...), from its Unicode name; LATIN when it has no letter."""
+    first = next((c for c in text if c.isalpha()), "")
+    return unicodedata.name(first, "LATIN").split()[0] if first else "LATIN"
 
 
 def same_value(prop: str, a: str, b: str) -> bool:
     """One field's two values name the same thing, as the linker counts it."""
-    if prop in NAMES and bool(ARABIC.search(a)) != bool(ARABIC.search(b)):
-        # Across scripts only consonant keys can compare (خالد, Khaled). Within one
-        # script the text decides, so Hasan and Husayn stay different names.
+    if prop in NAMES and script(a) != script(b):
+        # Across scripts only consonant keys can compare (خالد, Khaled; Иван, Ivan).
+        # Within one script the text decides, so Hasan and Husayn stay different names.
         # ponytail: keys drop vowels, so حسن and Husayn match; needs a vowelled key.
         return same_keys(a, b)
     if prop in NAMES:

@@ -134,6 +134,35 @@ class NameTests(unittest.TestCase):
     def test_different_person(self):
         self.assertFalse(candidates("يوسف خالد العلي", "يوسف محمد العلي"))
 
+    def test_any_script_has_keys_and_meets_its_latin_spelling(self):
+        # Only Latin a to z and Arabic made keys before; these made none or broke.
+        for written, latin in (
+            ("Иван Петров", "Ivan Petrov"),
+            ("Олександр Шевченко", "Oleksandr Shevchenko"),
+            ("Ελένη Παππά", "Eleni Pappa"),
+            ("王小明", "Wang Xiaoming"),
+            ("José Müller", "Jose Muller"),
+        ):
+            with self.subTest(written=written):
+                self.assertTrue(name_keys(written))
+                self.assertTrue(same_keys(written, latin))
+                self.assertTrue(same_keys(written, written))
+        self.assertFalse(same_keys("Иван Петров", "Ivan Sidorov"))
+        self.assertFalse(same_keys("王小明", "Li Xiaoming"))
+
+    def test_the_linker_compares_keys_across_any_two_scripts(self):
+        from sealbook.ledger.contracts import Prop
+        from sealbook.people.data import same_value
+
+        self.assertTrue(same_value(Prop.NAME, "Иван Петров", "Ivan Petrov"))
+        self.assertTrue(same_value(Prop.NAME, "王小明", "Wang Xiaoming"))
+        # Within one script the text decides.
+        self.assertFalse(same_value(Prop.NAME, "Hasan", "Husayn"))
+
+    def test_persian_letters_are_read(self):
+        # پ was dropped, so پرویز lost its first letter.
+        self.assertEqual(name_keys("پرویز")[0][0], "p")
+
     def test_empty_keys_do_not_propose_candidates(self):
         for name in ("", "ال", "al el", "aeiou", "---"):
             with self.subTest(name=name):
