@@ -64,3 +64,13 @@ class ScorerTest(unittest.TestCase):
         self.assertEqual(got["people_recall"], 1.0)
         self.assertEqual(got["town_recall"], 1.0)
         self.assertEqual(got["invented_events"], 0)
+
+
+class NamedTest(unittest.TestCase):
+    def test_a_listed_form_must_be_the_whole_name(self):
+        post = {"forms": {"Дмитрий Кузнецов": ["Дмитрия Кузнецова", "Дмитрия"]}}
+        person = "Дмитрий Кузнецов"
+        self.assertTrue(eval_extract.named("Дмитрия Кузнецова", post, person))
+        self.assertTrue(eval_extract.named("Дмитрия", post, person))
+        self.assertFalse(eval_extract.named("Дмитрия Иванова", post, person))
+        self.assertFalse(eval_extract.named("Clara Dubois", {}, "Claire Dubois"))

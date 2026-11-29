@@ -42,8 +42,10 @@ def same(a: str, b: str) -> bool:
 def named(found: str, post: dict, person: str) -> bool:
     """The planted person, or a form of their name the post lists (`forms`): Russian
     quotes "Дмитрия Кузнецова" for Дмитрий Кузнецов. Not name keys, which would pass
-    a wrong name as found (Clara for Claire)."""
-    return any(same(found, f) for f in [person, *post.get("forms", {}).get(person, [])])
+    a wrong name as found (Clara for Claire). A listed form must be the whole
+    name found: "Дмитрия" inside "Дмитрия Иванова" is a wrong surname."""
+    forms = {normalise(f) for f in post.get("forms", {}).get(person, [])}
+    return same(found, person) or normalise(found) in forms
 
 
 async def read_post(route: Route, model: str, post: dict) -> dict:

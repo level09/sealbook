@@ -323,8 +323,9 @@ def scripts(text: str) -> frozenset:
 
 def same_value(prop: str, a: str, b: str) -> bool:
     """One field's two values name the same thing, as the linker counts it."""
-    if prop in NAMES and scripts(a) != scripts(b):
-        # Across scripts only consonant keys can compare (خالد, Khaled; Иван, Ivan).
+    if prop in NAMES and (scripts(a) != scripts(b) or len(scripts(a)) > 1):
+        # Across scripts only consonant keys can compare (خالد, Khaled; Иван, Ivan),
+        # and a value mixing two is a spelling across scripts (Ali حسن, علي Hasan).
         # Within one script the text decides, so Hasan and Husayn stay different names.
         # ponytail: keys drop vowels, so حسن and Husayn match; needs a vowelled key.
         return same_keys(a, b)
