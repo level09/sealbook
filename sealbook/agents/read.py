@@ -87,6 +87,11 @@ class Case:
     captures: list = field(default_factory=list)
     # The sources' own words in stretches, as claims with prop "passage" (`ask`).
     passages: list = field(default_factory=list)
+    # Source sha -> the origin it is a copy of, by accepted copy matches (`ask`).
+    origins: dict = field(default_factory=dict)
+
+    def origin(self, sha: str) -> str:
+        return self.origins.get(sha, sha)
 
     def by_person(self) -> dict[str, list[Claim]]:
         out: dict[str, list[Claim]] = {}
