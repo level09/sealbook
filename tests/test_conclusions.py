@@ -141,7 +141,11 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                 "consultants",
                 self.person["vendors"],
                 Prop.SAME_AS,
-                {"person": self.person["consultants"].removeprefix("person:")},
+                {
+                    "person": self.person["consultants"].removeprefix("person:"),
+                    "why": "the names match",
+                    "basis": [f"statement:{self.claims[('vendors', Prop.NAME)].id}"],
+                },
             )
             self.open_link = await seed.say(
                 run,
@@ -513,6 +517,24 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
         [item] = detail["items"]
         self.assertEqual((item["kind"], item["state"]), ("link", "stands"))
         self.assertEqual([v["id"] for v in detail["versions"]], [c["id"]])
+        # A second reader sees why the link was made, the person who accepted
+        # the linker's proposal, and the claim under it with its source.
+        self.assertEqual(item["why"], "the names match")
+        self.assertNotIn(item["by"], (None, "Synthetic linker"))
+        [basis] = item["basis"]
+        self.assertEqual(basis["id"], str(self.claims[("vendors", Prop.NAME)].id))
+        self.assertTrue(basis["href"].startswith("/evidence/"))
+        async with ext.async_session_factory() as s:
+            logged = await s.scalar(
+                select(Payload.value)
+                .join(Statement, Statement.commitment == Payload.commitment)
+                .where(
+                    Statement.prop == Prop.ACCESS, Statement.subject == f"case:{CASE}"
+                )
+                .order_by(Statement.recorded_at.desc())
+                .limit(1)
+            )
+        self.assertIn(basis["id"], logged["statements"])
 
     async def test_todo_puts_open_first_passes_under_the_conclusion_first(self):
         async with ext.async_session_factory() as s:

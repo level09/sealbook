@@ -222,6 +222,9 @@ async def links(db, rows: list[dict]) -> dict[str, dict]:
                     "end": end,
                 }
                 link["href"] += f"?segment={hit.id}&start={span['start']}&end={end}"
+        elif "row" in span:
+            # A sheet has no page or passage: the page opens on the claim's cell.
+            link["href"] += f"?claim={r['id']}"
         out[r["id"]] = link
     return out
 
