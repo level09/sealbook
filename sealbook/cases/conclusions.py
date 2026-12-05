@@ -33,6 +33,7 @@ from sealbook.ledger.contracts import (
 from sealbook.ledger.models import Payload, Principal, Statement, StatementTier
 from sealbook.monitor import data
 from sealbook.monitor import filter as mfilter
+from sealbook.stories import data as stories
 
 STATUSES = ("open", "concluded", "closed")
 TEXT_MAX = 400
@@ -176,6 +177,7 @@ async def _claims(db, *where, rejected: bool = False) -> list[dict]:
     recs = await records(
         db, {r["subject"] for r in rows if r["subject"].startswith("person:")}
     )
+    hrefs = await stories.links(db, rows)
     return [
         {
             "id": r["id"],
@@ -191,7 +193,9 @@ async def _claims(db, *where, rejected: bool = False) -> list[dict]:
             "masked": r["masked"],
             "when": r["when"],
             "source": (r["doc"] or {}).get("title"),
-            "href": f"/evidence/{r['doc']['source_sha256']}" if r.get("doc") else None,
+            # The page or passage it is written on, else the source.
+            "href": hrefs.get(r["id"], {}).get("href")
+            or (f"/evidence/{r['doc']['source_sha256']}" if r.get("doc") else None),
             "people": [r["subject"]] if r["subject"].startswith("person:") else [],
         }
         for r in rows
@@ -333,6 +337,61 @@ async def _matches(db, slug: str) -> list[dict]:
             "href": f"/evidence/{here}",
         }
     return list(out.values())
+
+
+async def _explain(db, links: list[dict]) -> None:
+    """Why each cited link was made, for a reader who was not there: the reason
+    recorded with it, who accepted it (its newest accepting review, else its human
+    author) and the claims it rested on, each opening at its place in its source.
+    A basis claim that is no longer current or whose source is gone is left out."""
+    ids = [uuid.UUID(i["id"]) for i in links]
+    rows = {
+        str(sid): (v or {}, name if kind == "human" else None)
+        for sid, v, name, kind in await db.execute(
+            select(Statement.id, Payload.value, Principal.name, Principal.kind)
+            .join(Payload, Payload.commitment == Statement.commitment)
+            .join(Principal, Principal.id == Statement.author_id)
+            .where(Statement.id.in_(ids))
+        )
+    }
+    accepted = dict(
+        (
+            await db.execute(
+                select(Statement.subject, Principal.name)
+                .join(Payload, Payload.commitment == Statement.commitment)
+                .join(Principal, Principal.id == Statement.author_id)
+                .where(
+                    Statement.prop == Prop.REVIEW,
+                    Statement.subject.in_([f"statement:{i}" for i in ids]),
+                    Payload.value["verdict"].astext == "accept",
+                )
+                .order_by(Statement.recorded_at)
+            )
+        ).all()
+    )
+    basis: dict[str, list[uuid.UUID]] = {}
+    for sid, (v, _) in rows.items():
+        for r in v.get("basis") or []:
+            try:
+                basis.setdefault(sid, []).append(
+                    uuid.UUID(str(r).removeprefix("statement:"))
+                )
+            except ValueError:
+                continue
+    wanted = {b for bs in basis.values() for b in bs}
+    claims = {
+        c["id"]: c
+        for c in (
+            await _claims(db, Statement.id.in_(wanted), rejected=True) if wanted else []
+        )
+    }
+    for i in links:
+        v, author = rows.get(i["id"], ({}, None))
+        i["why"] = v.get("why")
+        i["by"] = accepted.get(f"statement:{i['id']}") or author
+        i["basis"] = [
+            claims[str(b)] for b in basis.get(i["id"], []) if str(b) in claims
+        ]
 
 
 # Each citeable kind and the list citeable() returns it in.
@@ -698,6 +757,7 @@ async def detail(db, sid: uuid.UUID, user=None) -> dict | None:
         for i in c["rests_on"]:
             item = known.get(i) or {"id": i, "kind": "gone"}
             items.append(item | {"state": states[i], "words": GONE.get(states[i])})
+        await _explain(db, [i for i in items if i["kind"] == "link"])
     chain_ = [_shape(*r) for r in await _rows(db, slug)]
     return {
         "investigation": slug,

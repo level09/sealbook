@@ -3,9 +3,28 @@
 This is the one plan. [Status](status.md) says what exists; this file says what comes
 next, in order. Update both in the same change.
 
-## Now: case studies that prove the point (2026-11-21)
+## Now: a chronology a second analyst can check (2026-12-05)
 
-Pending, nothing here is built. The owner set the direction on 2026-11-21: show what the
+Pending. On One man, four names, start at the signed conclusion as a second analyst,
+follow each citation to its source and close the first place where a reviewer has to
+search, guess or ask. Then confirm the offline package carries the same decision and
+citations. A solo walk is a walkthrough, not an independent review.
+
+1. **First gap, closed 2026-12-05.** A solo walk from the signed conclusion: each of
+   its 11 same-person links opened the joined person's page with no reason, signer or
+   source location. The link now gives all three on the conclusion's page, see
+   [status](status.md); every one of the 46 claims under them opens at its place.
+2. **Open, for the owner.** The package carries the links but not the claims under
+   them. Carrying them widens what a package discloses, and some are unconfirmed
+   (the registers' name rows), which a package refuses today.
+3. **Not done.** Building and verifying the package offline as the recipient, and a
+   walk by a second person.
+
+## Done: case studies that prove the point (2026-11-21)
+
+Built by 2026-11-28, see [Case studies](case-studies.md) and [status](status.md): four
+cases under `acceptance/cases/`, the film sources in `film/` and a page per case in
+`site/cases/`. The owner set the direction on 2026-11-21: show what the
 app is for, to anyone, in any country and any kind of case. Two claims, kept apart. The
 machine handles more material and more mess than a person can, and finds links a reader
 would miss. A person approves every finding, and the seal proves it later.
@@ -229,8 +248,9 @@ say.
   overlap; an analyst needs about three.
 - Sensitive items add a click almost everywhere, since almost everything is sensitive:
   one reveal per session or per case, still logged, may serve better.
-- A mark that explains itself: hovering a tier mark says who signed and when, and a
-  case header says how many claims are signed.
+- A mark that explains itself. Done: the case Overview counts claims by tier
+  (2026-11-18), and hovering a tier mark on a source's page says who signed and when
+  (2026-12-05). Other screens' marks still give the tier alone.
 - Smaller, seen the same day: Incidents as the same table People and Places use; the
   person page's Gaps block without a panel; the Desk as a wall of text; field density
   set once in the Vuetify defaults (about 155 attributes); sessions last one hour.

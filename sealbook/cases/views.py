@@ -139,7 +139,13 @@ async def conclusion_detail(cid):
             db,
             current_user,
             out["investigation"],
-            [c["id"], *c["rests_on"], *c["contradicts"]],
+            [
+                c["id"],
+                *c["rests_on"],
+                *c["contradicts"],
+                # The claims shown under each cited link are read too.
+                *(b["id"] for i in out["items"] for b in i.get("basis", [])),
+            ],
         )
         await db.commit()
     return json_response(out)

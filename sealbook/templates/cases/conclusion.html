@@ -23,6 +23,7 @@
 .cd-item .s { color: var(--ink-3); font-size: 13px; }
 .cd-state { font-size: 12px; font-weight: 700; padding: 0 8px; border-radius: 4px; white-space: nowrap; background: var(--accepted-wash); color: var(--accepted); }
 .cd-state.gone { background: var(--negative-wash); color: var(--negative); }
+.cd-basis { margin: 4px 0 0; padding-left: 16px; font-size: 13px; display: grid; gap: 2px; }
 .cd-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 @media (max-width: 599px) { .cd-facts > div { grid-template-columns: 1fr; gap: 0; } .cd-item { grid-template-columns: 24px minmax(0, 1fr); } .cd-item .cd-state { grid-column: 2; justify-self: start; } }
 </style>
@@ -69,6 +70,10 @@
           <a v-else-if="i.href" :href="i.href">${ i.text || 'An item no longer on record' }</a>
           <span v-else>${ i.text || 'An item no longer on record' }</span>
           <div v-if="i.about || i.source" class="s">${ [i.about, i.source].filter(Boolean).join('. ') }</div>
+          <div v-if="i.why || i.by" class="s"><template v-if="i.why">Why: <bdi>${ i.why.replace(/\.$/, '') }</bdi>. </template><template v-if="i.by">Accepted by ${ i.by }.</template></div>
+          <ul v-if="i.basis?.length" class="cd-basis" aria-label="The claims this link rested on">
+            <li v-for="b in i.basis" :key="b.id"><a v-if="b.href" :href="b.href"><bdi>${ b.text }</bdi></a><bdi v-else>${ b.text }</bdi><span class="cd-muted">, ${ b.source }, ${ b.tier }</span></li>
+          </ul>
         </div>
         <span class="cd-state" :class="{gone: i.state !== 'stands'}">${ i.state === 'stands' ? 'accepted' : i.words }</span>
       </div>
