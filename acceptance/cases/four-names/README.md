@@ -37,7 +37,7 @@ open, so a person or the film can decide them; act 7 is that decision.
 | 4 The port's lists | 10 Jun | sheet matching, reading | ship agents, licence (scan, Arabic), crew list, surveyors register | the same | the agents list, the licence |
 | 5 One name in two alphabets | 11 Jun | search | none | none | `/search?q=Kassar`, `/search?q=قصار` |
 | 6 The linker proposes | 12 Jun | same person | none | `agent` linker | `/review` |
-| 7 A person decides | 13 Jun | same person | none | `links`, `decline` with the reason | the man's page, the surveyor's page |
+| 7 A person decides | 13 Jun | same person | none | `accept` the man's seven register rows, `links`, `decline` with the reason | the man's page, the surveyor's page |
 | 8 The conclusion | 14 Jun | conclusion, peer review | none | `conclusion` | `/cases/overview` |
 | 9 The sealed package | 17 Jun | package | none | `accept` the cited claims, `package` | `/packages` |
 
@@ -90,7 +90,8 @@ open, so a person or the film can decide them; act 7 is that decision.
   1974, and the other desks give 2 March 1974 and Velmora. A shared name and birth
   year are not enough." The conclusion rests on the 11 accepted links.
 - Package: a court brief of 5 sentences citing 15 accepted claims, opening with the
-  conclusion; 50 statements disclosed, 12 source files shipped. Anchored by the
+  conclusion, and carrying the 7 accepted register rows the links rest on; 68
+  statements disclosed, 13 source files shipped (2026-12-05). Anchored by the
   real `stk anchor` (a.pool and b.pool.opentimestamps.org, freetsa.org), signed
   with the `stk demo-cert` certificate, attested by Ines Halvorsen and Tomas
   Reyes, finalized. The offline verifier passes with no problem (7 OK lines) and

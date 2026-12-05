@@ -230,6 +230,39 @@ def _sealed(found: list[dict]) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
     return own, rests
 
 
+async def _under_links(db: AsyncSession, brief: Brief, rests: list) -> list[uuid.UUID]:
+    """The factual claims under each same-person link a conclusion rests on, so a
+    reader with the package alone can follow why the records were joined. A claim
+    under a link that nobody accepted stays out, as it would from a sentence. An
+    audience kept from a link's value is kept from what the link rested on."""
+    if PROFILES[brief.audience]["withhold"] & {Prop.SAME_AS, Prop.NOT_SAME}:
+        return []
+    ids = set()
+    for value in await db.scalars(
+        select(Payload.value)
+        .join(Statement, Statement.commitment == Payload.commitment)
+        .where(
+            Statement.id.in_(rests),
+            Statement.prop.in_([Prop.SAME_AS, Prop.NOT_SAME]),
+        )
+    ):
+        for r in (value or {}).get("basis") or []:
+            try:
+                ids.add(uuid.UUID(str(r).removeprefix("statement:")))
+            except ValueError:
+                continue
+    if not ids:
+        return []
+    return list(
+        await db.scalars(
+            select(Statement.id)
+            .join(StatementTier, StatementTier.statement_id == Statement.id)
+            .where(Statement.id.in_(ids), *factual_clause())
+            .order_by(Statement.recorded_at)
+        )
+    )
+
+
 async def collect(
     db: AsyncSession,
     brief: Brief,
@@ -248,7 +281,7 @@ async def collect(
     # be an accepted match between two files.
     await require_factual(db, cites)
     await require_factual(db, rests, allow={Prop.MEDIA_MATCH})
-    facts = list(dict.fromkeys([*rests, *cites]))
+    facts = list(dict.fromkeys([*rests, *cites, *await _under_links(db, brief, rests)]))
     cited = list(dict.fromkeys([*own, *facts, *decisions]))
     about = [f"statement:{i}" for i in cited]
     statements = list(

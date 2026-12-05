@@ -921,6 +921,36 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                 await packages.collect(s, brief, opening)
             await s.rollback()
 
+    async def test_package_carries_accepted_claims_under_a_link(self):
+        """A court reader gets the accepted claim the link rested on; a family
+        reader, kept from the link's value, does not; a claim nobody accepted or
+        one since rejected stays out."""
+        name = self.claims[("vendors", Prop.NAME)]
+        async with ext.async_session_factory() as s:
+
+            async def under(audience):
+                brief = Brief(title="B", audience=audience, author_id=0)
+                return await packages._under_links(s, brief, [self.link.id])
+
+            self.assertEqual(await under("court"), [name.id])
+            self.assertEqual(await under("family"), [])
+            self.assertEqual(
+                await packages._under_links(
+                    s, Brief(title="B", audience="court"), [self.open_link.id]
+                ),
+                [],
+            )
+            seed = Seeder(s)
+            seed.passkey, seed.credential_id, seed.cose = (
+                self.seed.passkey,
+                self.seed.credential_id,
+                self.seed.cose,
+            )
+            await seed.review(self.human, name, "reject", "misread")
+            await s.flush()
+            self.assertEqual(await under("court"), [])
+            await s.rollback()
+
     # --- the account a conclusion contradicts --------------------------------------
 
     async def test_a_conclusion_names_the_account_it_contradicts(self):
