@@ -297,7 +297,6 @@ On judgment, `google/gemini-4-argon` is the strongest here and the dearest, abou
 son trap like the others, and its other losses are a label and one citation. One
 synthetic case and three trials per model: a direction, not a benchmark.
 
-
 ## OCR models compared, 2026-10-31
 
 The app's own OCR request (structured answer, line by line) on OpenRouter, temperature
