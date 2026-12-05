@@ -90,6 +90,13 @@ export function mount(boot) {
         const h = (this.it?.history || []).filter(h => h.prop === 'review' && h.display === 'accept' && ids.has(h.subject)).sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
         return h && {by: h.actor.label, at: when(h.recorded_at)};
       },
+      // The newest review of each decided claim, for the tier mark's hover.
+      signers() {
+        const out = {};
+        for (const h of [...(this.it?.history || [])].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at)))
+          if (h.prop === 'review') out[h.subject] ??= h;
+        return out;
+      },
       credentials() {return CREDENTIALS[this.c2pa];},
       located() {
         const l = this.locations[0];
@@ -367,6 +374,12 @@ export function mount(boot) {
       },
       // The gate refuses a reading that cannot show where it is written; that is no person's decision.
       autoRejected(c) {return c.tier === 'rejected' && c.reason === 'no_span';},
+      // Who signed the decision and when; the tier alone when no review matches it.
+      markTitle(c) {
+        const h = this.signers[`statement:${c.id}`], verb = {accept: 'Accepted', reject: 'Rejected'}[h?.display];
+        const fits = verb && c.tier !== 'unconfirmed' && (h.display === 'reject') === (c.tier === 'rejected') && !this.autoRejected(c);
+        return fits ? `${verb} by ${h.actor.label}, ${when(h.recorded_at)}` : this.tierWords(c);
+      },
       tierWords(c) {return this.autoRejected(c) ? 'rejected automatically: the reading could not show where this is written' : c.tier;},
       // A person can point at the words themselves, in the text on screen.
       canLocate(c) {return this.autoRejected(c) && c.actor.agent && !!c.value && c.span_blob === this.it.sha256 && this.read?.text != null && this.it.kind !== 'web';},
@@ -491,6 +504,9 @@ export function mount(boot) {
       addEventListener('scroll', () => {this.handPick = null;}, {capture: true, passive: true});
       await this.load();
       if (this.it) this.follow();
+      // A link to one claim, such as a sheet cell, opens with it selected.
+      const claim = new URLSearchParams(location.search).get('claim');
+      if (claim && this.claims.some(c => c.id === claim)) this.$nextTick(() => this.pick(claim));
       // A colleague's change to this item reloads it; their tab open on it shows here.
       // A viewer not heard from for two heartbeats has gone.
       this.followWork(() => this.refresh(), boot.sha, m => {
