@@ -14,11 +14,19 @@ citations. A solo walk is a walkthrough, not an independent review.
    its 11 same-person links opened the joined person's page with no reason, signer or
    source location. The link now gives all three on the conclusion's page, see
    [status](status.md); every one of the 46 claims under them opens at its place.
-2. **Open, for the owner.** The package carries the links but not the claims under
-   them. Carrying them widens what a package discloses, and some are unconfirmed
-   (the registers' name rows), which a package refuses today.
-3. **Not done.** Building and verifying the package offline as the recipient, and a
-   walk by a second person.
+2. **Second gap, closed 2026-12-05.** A package carried the links but not the claims
+   under them. A court or partner package now carries the accepted ones, and One man,
+   four names accepts the man's seven register rows before the links. The owner chose
+   this on 2026-12-05. A family package is unchanged; an unaccepted claim under a link
+   stays out.
+3. **The package, read with no database (2026-12-05).** The case's package from the
+   seeded test verifies with `python -m sealbook.ledger.verify_package`. Its 11 links
+   each carry their reason; 41 of the 46 claims under them are carried with their
+   value, their place (page characters or sheet cell) and their file. The 5 left out
+   were never accepted: the passport's rows and the licence's father name.
+4. **Open.** `brief.json` names what the conclusion rests on by id; following an id to
+   its link, claims and file takes a script today, since no offline page shows it.
+   A walk by a second person is still owed.
 
 ## Done: case studies that prove the point (2026-11-21)
 

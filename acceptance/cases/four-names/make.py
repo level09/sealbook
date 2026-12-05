@@ -769,6 +769,17 @@ DECLINE = (
     "enough."
 )
 # What the brief says, each sentence on claims the analyst accepted.
+# The man's row in each desk's register: what the linker's proposals rest on.
+REGISTER_ROWS = [
+    "vendors/V031.name",
+    "consultants/C014.name",
+    "consultants/C014.birth_date",
+    "guarantees/G022.name",
+    "guarantees/G022.father_name",
+    "guarantees/G022.birth_date",
+    "agents/A027.name",
+]
+
 BRIEF = [
     (
         "The vendor registration form for Kassar Marine Supply names its owner "
@@ -901,11 +912,18 @@ def acts():
         {
             "title": "A person decides",
             "day": "2024-06-13",
-            "story": "The analyst accepts the links between the desks and declines "
+            "story": "The analyst reads the register rows the links rest on and "
+            "accepts them, accepts the links between the desks and declines "
             "the surveyor, with a reason: another birth date and another town.",
             "shows": ["same person"],
             "sources": [],
             "steps": [
+                # Accepted, so a package may carry what each link rests on.
+                {
+                    "do": "accept",
+                    "claims": REGISTER_ROWS,
+                    "why": "read on the desk's own register",
+                },
                 {"do": "links", "why": "same name in another spelling, same birth"},
                 {"do": "decline", "why": DECLINE},
             ],

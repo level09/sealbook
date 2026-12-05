@@ -7858,12 +7858,25 @@
     {
       "title": "A person decides",
       "day": "2024-06-13",
-      "story": "The analyst accepts the links between the desks and declines the surveyor, with a reason: another birth date and another town.",
+      "story": "The analyst reads the register rows the links rest on and accepts them, accepts the links between the desks and declines the surveyor, with a reason: another birth date and another town.",
       "shows": [
         "same person"
       ],
       "sources": [],
       "steps": [
+        {
+          "do": "accept",
+          "claims": [
+            "vendors/V031.name",
+            "consultants/C014.name",
+            "consultants/C014.birth_date",
+            "guarantees/G022.name",
+            "guarantees/G022.father_name",
+            "guarantees/G022.birth_date",
+            "agents/A027.name"
+          ],
+          "why": "read on the desk's own register"
+        },
         {
           "do": "links",
           "why": "same name in another spelling, same birth"
