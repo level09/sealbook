@@ -77,5 +77,6 @@ indent-style = "space"
 
 
 [tool.uv]
-# Transitive (huggingface-hub); 4.2.1 fixes CVE-2026-112907, -112913 and -112940.
-constraint-dependencies = ["filelock>=4.2.1"]
+# Transitive (huggingface-hub); 4.3.0 clears the advisories pip-audit listed on
+# 2026-12-05 (CVE-2026-144333 and the rest of that batch).
+constraint-dependencies = ["filelock>=4.3.0"]
