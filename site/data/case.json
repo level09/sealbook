@@ -19088,6 +19088,7 @@
    "Encrypted blob storage and complete physical erasure.",
    "Durable multi-process notifications and pending review state.",
    "A bridge to forensic identification systems.",
+   "Capture Chromium in its own container with no app settings or volumes.",
    "Typed relations with stated certainty: Family, command, membership and document relations between subjects, pinned to evidence, with human certainty kept separate from machine scores."
   ],
   "updated": "2026-12-05"

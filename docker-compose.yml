@@ -75,6 +75,11 @@ services:
     restart: unless-stopped
     build: .
     command: ["python", "-m", "stk", "runner"]
+    # Web capture runs Chromium with its own sandbox, which makes user and PID
+    # namespaces. Docker's default seccomp profile refuses them; this file is that
+    # profile (moby/profiles 9ee3204) plus clone and unshare, not unconfined.
+    security_opt:
+      - seccomp=./seccomp-chromium.json
     volumes:
       - 'instance-data:/app/instance'
     depends_on:

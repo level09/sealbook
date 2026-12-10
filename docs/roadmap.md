@@ -162,7 +162,8 @@ Incident/event profiles; structured scan navigation; source-backed pre-review
 analysis; text repair; relationship export with two-source
 closure; investigation access control; encrypted blob storage and complete physical
 erasure; durable multi-process notifications and pending review state; a bridge to
-forensic identification systems.
+forensic identification systems; capture Chromium in its own container with no app
+settings or volumes.
 
 Recorded 2026-12-10. Investigation access control and complete erasure come before the
 first deployment that holds real sensitive material or serves more than one team. Access

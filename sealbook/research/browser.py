@@ -47,7 +47,10 @@ ARGS = [
     "--mute-audio",
 ]
 BOT_TITLES = ("just a moment", "attention required", "verify you are human")
-INSTALL = "Chromium is not installed (run `uv run playwright install chromium`)"
+INSTALL = (
+    "Chromium did not start: install it (`uv run playwright install chromium`) "
+    "and, in Docker, give the runner seccomp-chromium.json for its sandbox"
+)
 
 
 class RenderError(Exception):
@@ -98,7 +101,12 @@ async def snapshot(page: str) -> Snapshot:
 
     async with async_playwright() as p:
         try:
-            browser = await p.chromium.launch(args=ARGS + EXTRA_ARGS)
+            # Analysts pick pages hostile people run, and the renderer shares the
+            # worker with the database credentials and the evidence store; Playwright
+            # leaves Chromium's own sandbox off unless asked.
+            browser = await p.chromium.launch(
+                args=ARGS + EXTRA_ARGS, chromium_sandbox=True
+            )
         except Error as exc:
             raise RenderError(INSTALL) from exc
         try:
