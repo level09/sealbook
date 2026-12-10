@@ -60,12 +60,16 @@ Open http://localhost:8080. The page must be served; `fetch` does not work from 
   Each `section.link` is a link in the demonstration chain; parts in `div.part` are not
   hashed. The precise technical text sits in a `details.how` fold inside `.copy`, so it is
   still part of the hashed chain. The headline is the owner's and stays as written.
-- `js/film.js`: the film player on the home page and the fraud case page. One drawn play
-  control on the poster, then the browser's own; captions drawn from the WebVTT file,
+- `js/film.js`: the film player on the home page and the fraud case page. The page keeps
+  the poster with one drawn play control; playing, or a storyboard still, opens a theater
+  over the page with the film as wide as the screen allows and media-chrome's controls
+  (`js/vendor/media-chrome.min.js`, MIT, 4.19.5, loaded when the page is idle). Esc, the
+  close button or a click on the dark closes it and pauses; fullscreen stays a button.
+  Captions are drawn from the WebVTT file,
   not a `<track>`, because an iPhone refuses to play the film inline with one
   (`docs/lessons.md`). A figure's `data-start`, or `index.html#t=<seconds>` from a case
   page's "Watch this case in the film", sets where play starts; playing waits for the
-  tap, so phones play inline and with sound.
+  tap, so phones play with sound.
 - `film_board.tsv`, `build_film_board.py`: the storyboard's moments and each case's start
   in the film, kept in one file. After a new render, edit the seconds there and run
   `python3 site/build_film_board.py`: it writes the stills to `media/board/film-*.jpg`,
