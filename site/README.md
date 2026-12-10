@@ -26,7 +26,7 @@ to text run. It needs local Postgres with CREATEDB, the downloaded speech model
 from the throwaway app run and writes every other key back unchanged; it needs
 Postgres only.
 
-`uv run python site/build_ask.py` rewrites the live Ask card in "Six jobs" from the
+`uv run python site/build_ask.py` rewrites the live Ask card in "Three jobs" from the
 newest Ask answer on case-unwritten-name in the local database, as the app shows it
 (`js/ask-live.js` lights a source from its number and back).
 
@@ -49,13 +49,17 @@ Open http://localhost:8080. The page must be served; `fetch` does not work from 
      flow (`js/iso.js`).
   3. Four cases (`#cases`): one card per case study with its twist and measured score,
      each linking to its page.
-  4. What a person decides (`#decide`): approvals and the signed conclusion, shown on the
+  4. Three jobs (`#work`): each job by hand and in Sealbook, above a full-width screen
+     from the app.
+  5. What a person decides (`#decide`): approvals and the signed conclusion, shown on the
      conclusion of "The name nobody wrote down" with its confidence scale (labels from
      `sealbook/method/standards.csv`).
-  5. Break the seal (`#finale`) and Proof (`#proof`): the seal, the tamper demo, the
-     witnesses, the package for a court and the checker.
-  6. Where the evidence goes (`#data`), then what is measured and what is not
-     (`#measured`, pointing to Status), the closing line and the pilot request.
+  6. Break a seal yourself (`#finale`): the dark moment holding the tamper demo and the
+     page's Merkle root. Proof (`#proof`): the witnesses, the package for a court and the
+     checker; the mechanism in full is on Status.
+  7. Where the evidence goes (`#data`), then what is measured and what is not
+     (`#measured`, pointing to Status), the closing line, the pilot request and a footer
+     of links.
 
   Each `section.link` is a link in the demonstration chain; parts in `div.part` are not
   hashed. The precise technical text sits in a `details.how` fold inside `.copy`, so it is
@@ -84,8 +88,9 @@ Open http://localhost:8080. The page must be served; `fetch` does not work from 
   the case's README or its test (`tests/test_case_*.py`) states; change them together.
   Each page and card says the case is fictional. `build_cases.sh` rebuilds their pictures
   and clips in `media/cases/` from the case files (needs ffmpeg).
-- `status.html`: what we learned, and the implemented, measured and planned lists read
-  from `data/case.json`.
+- `status.html`: what we learned, the implemented, measured and planned lists read
+  from `data/case.json`, how the proof works, and the known limits. Technical detail and
+  limits live here, and the home page links to them.
 - `verify.html`, `js/verify-package.js`, `js/verify-page.js`, `css/verify.css`: check a
   dropped package zip in the browser, nothing uploaded. `verify-package.js` ports
   `sealbook/ledger/verify_package.py` (layout v1) to WebCrypto and runs under node too;

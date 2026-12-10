@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>try{const t=localStorage.getItem("sealbook-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="css/site.css?v=07334741">
+<link rel="stylesheet" href="css/site.css?v=174da954">
 <link rel="stylesheet" href="css/demo-search.css?v=6111f9b9">
 <link rel="stylesheet" href="css/demo-dupes.css?v=f86459d8">
 <link rel="stylesheet" href="css/demo-video.css?v=2558efed">
@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="css/diagrams.css?v=e17a362e">
 <link rel="stylesheet" href="css/iso.css?v=1c343005">
 <link rel="stylesheet" href="css/invite.css?v=8cd32b9f">
-<link rel="stylesheet" href="css/closing.css?v=69e3716f">
+<link rel="stylesheet" href="css/closing.css?v=2b2c5b7c">
 </head>
 <body>
 <a class="skip" href="#chain">Skip to content</a>
@@ -63,6 +63,8 @@
       <ol>
         <li><a href="#lessons">What we learned</a></li>
         <li><a href="#run">Where it stands</a></li>
+        <li><a href="#proof-detail">How the proof works</a></li>
+        <li><a href="#limits">Known limits</a></li>
       </ol>
     </li>
     <li><span class="toc-group">More</span>
@@ -121,6 +123,28 @@
   </div>
 </section>
 
+<section class="link" id="proof-detail" data-signer="integrity">
+  <div class="copy">
+    <h2>How the proof works</h2>
+    <p>The seals are SHA-256 hashes. Each hour the new ones are hashed together in pairs, level by level, into a Merkle tree whose last hash, the root, stands for the whole batch: any change to any statement changes it. The root goes to OpenTimestamps calendars, an RFC 3161 timestamp authority and partner-held copies, and a check command holds the database to those receipts. An exported package carries the receipts and, for each cited statement, only the sibling hashes on its path to the root, so the open source verifier rebuilds the root offline.</p>
+    <p>Every model run is sealed the same way, with the tool, the model that served it and its parameters. A file marked sensitive stays out of a package unless the person building it signs to include it, and its fingerprint still checks. For a team's own working copy, a case's chronology downloads as a spreadsheet, each line linked to its source.</p>
+    <p>The seals on the home page chain each section's hash over the previous section's hash, a signer label and the section's text. That is the same idea the app uses for custody, in a simpler form: the page's signers are labels, not keys.</p>
+  </div>
+</section>
+
+<section class="link" id="limits" data-signer="editor">
+  <div class="copy">
+    <h2>Known limits</h2>
+    <ul>
+      <li>No real archive has been read at full scale yet. Real handwritten records, field recordings and a full archive still need testing before the app reads real evidence.</li>
+      <li>The receipt and partner paths are implemented, but this is not a configured or certified deployment. An OpenTimestamps receipt here is a calendar commitment; upgrading it to a Bitcoin block attestation is not built yet.</li>
+      <li>Building a package needs a signing certificate on the server, and the app marks packages Preview while briefs and packages are still being built.</li>
+      <li>Erasure removes a person's values from views and search while the chain still verifies. It excludes access; it does not physically delete stored bytes.</li>
+      <li>The check in seven more languages is nine short posts, not yet a benchmark, and speech in those languages is not measured.</li>
+      <li>The Old Bailey test is 18 trials, all used while building, so its uncertainty is wide.</li>
+    </ul>
+  </div>
+</section>
 </main>
 
 <section class="invite" id="invite" aria-labelledby="invite-title">
