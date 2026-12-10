@@ -16,12 +16,14 @@
   let start = Number(fig.dataset.start || 0);
 
   // The poster stays in the page; the film moves into the theater before it ever loads.
+  // A figure may show a screen from the app instead of the film's own poster.
   const poster = document.createElement("img");
+  const cover = fig.dataset.cover;
   poster.className = "wt-poster";
-  poster.src = video.poster;
-  poster.alt = "";
-  poster.width = 1920;
-  poster.height = 1080;
+  poster.src = cover || video.poster;
+  poster.alt = cover ? fig.dataset.coverAlt || "" : "";
+  poster.width = Number(fig.dataset.coverWidth || 1920);
+  poster.height = Number(fig.dataset.coverHeight || 1080);
   video.replaceWith(poster);
   cc.remove();
 

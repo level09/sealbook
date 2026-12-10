@@ -65,7 +65,8 @@ Open http://localhost:8080. The page must be served; `fetch` does not work from 
   hashed. The precise technical text sits in a `details.how` fold inside `.copy`, so it is
   still part of the hashed chain. The headline is the owner's and stays as written.
 - `js/film.js`: the film player on the home page and the fraud case page. The page keeps
-  the poster with one drawn play control; playing, or a storyboard still, opens a theater
+  the poster with one drawn play control (the home page shows the app's review screen,
+  `media/app/review.webp`, through the figure's `data-cover`); playing, or a storyboard still, opens a theater
   over the page with the film as wide as the screen allows and media-chrome's controls
   (`js/vendor/media-chrome.min.js`, MIT, 4.19.5, loaded when the page is idle). Esc, the
   close button or a click on the dark closes it and pauses; fullscreen stays a button.
