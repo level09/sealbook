@@ -41,7 +41,7 @@
         <media-time-range></media-time-range>
         <media-time-display showduration></media-time-display>
         <media-mute-button></media-mute-button>
-        <button class="th-cc" type="button" aria-pressed="true" aria-label="Captions">CC</button>
+        <button class="th-cc" type="button" aria-pressed="false" aria-label="Captions">CC</button>
         <media-fullscreen-button></media-fullscreen-button>
       </media-control-bar>
     </media-controller>`;
@@ -109,7 +109,7 @@
   // Captions are drawn over the film from its WebVTT file, not with a <track>: an
   // iPhone refuses to play this film inline at all when it has one (docs/lessons.md).
   const ccBtn = theater.querySelector(".th-cc");
-  let cues = null, ccOn = true;
+  let cues = null, ccOn = false;
   const stamp = (v) => v.split(":").reduce((a, n) => a * 60 + Number(n), 0);
   const showCue = () => {
     const now = video.currentTime;
@@ -117,7 +117,9 @@
     cc.hidden = !cue;
     if (cue && cc.textContent !== cue.text) cc.textContent = cue.text;
   };
-  video.addEventListener("play", () => {
+  // The film's own screens carry most of its words, so captions start off and their
+  // file is read the first time someone turns them on.
+  const loadCues = () => {
     if (cues) return;
     cues = [];
     fetch(video.dataset.captions).then((r) => r.text()).then((text) => {
@@ -127,10 +129,11 @@
       }
       showCue();
     }).catch(() => {});
-  });
+  };
   video.addEventListener("timeupdate", showCue);
   ccBtn.addEventListener("click", () => {
     ccOn = !ccOn;
+    if (ccOn) loadCues();
     ccBtn.setAttribute("aria-pressed", String(ccOn));
     showCue();
   });

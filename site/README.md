@@ -65,7 +65,7 @@ Open http://localhost:8080. The page must be served; `fetch` does not work from 
   over the page with the film as wide as the screen allows and media-chrome's controls
   (`js/vendor/media-chrome.min.js`, MIT, 4.19.5, loaded when the page is idle). Esc, the
   close button or a click on the dark closes it and pauses; fullscreen stays a button.
-  Captions are drawn from the WebVTT file,
+  Captions start off, since the film shows its words on screen, and are drawn from the WebVTT file,
   not a `<track>`, because an iPhone refuses to play the film inline with one
   (`docs/lessons.md`). A figure's `data-start`, or `index.html#t=<seconds>` from a case
   page's "Watch this case in the film", sets where play starts; playing waits for the
