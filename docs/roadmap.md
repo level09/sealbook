@@ -161,7 +161,25 @@ connected-workflow build. Keep this table aligned with code and tests.
 Incident/event profiles; structured scan navigation; source-backed pre-review
 analysis; text repair; relationship export with two-source
 closure; investigation access control; encrypted blob storage and complete physical
-erasure; durable multi-process notifications and pending review state.
+erasure; durable multi-process notifications and pending review state; a bridge to
+forensic identification systems.
+
+Recorded 2026-12-10. Investigation access control and complete erasure come before the
+first deployment that holds real sensitive material or serves more than one team. Access
+control is a Sealbook table (`case_member`: case, user, role, granted by, revoked at),
+one `can_read` used by every query, and a test that walks every route as a non-member.
+The forensic bridge waits for a partner that runs a forensic identification system and
+wants to exchange with Sealbook. The design from that day: Sealbook keeps document
+provenance, leads, review and disclosure, and does no DNA or ante/post-mortem matching
+(ICMP's iDMS and the ICRC AM/PM database do). A document naming where someone died
+yields a reviewed lead to a grave place, never a burial finding. Remains carry the
+forensic system's identifiers. A lab report is imported as an assessment (lab, version,
+hypotheses, likelihood ratio), and accepting it, deciding an identification and
+releasing it to a family are three separate decisions. Consent is per donor, purpose
+and recipient, checked by the family package. Field names follow the INTERPOL DVI forms
+(2023) and the Familias file format. It starts as a fictional case study scored on false
+identifications, unsupported burial leads and how corrections propagate, and needs
+access control and erasure first.
 
 Product acceptance still needs a named first workflow, an Arabic gold set and a
 timed comparison using [the synthetic acceptance case](../acceptance/data/README.md).
