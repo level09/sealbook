@@ -171,9 +171,14 @@ jobs:
           STK_TEST_REDIS_URL: redis://localhost:6379/0
         run: uv run python -m unittest discover -s tests -p test_production_security.py -v
       - name: Dependency advisories
+        # orjson: four advisories published 2026-12-10 with no fixed release; 3.13.0, the
+        # latest, is affected (checked on PyPI and osv.dev 2026-12-11). Remove these ignores
+        # and run `uv lock --upgrade-package orjson` once a release above 3.13.0 fixes them.
         run: |
           uv export --frozen --no-hashes --no-emit-project --extra full -o /tmp/runtime.txt
-          uv run --no-project --with pip-audit python -m pip_audit -r /tmp/runtime.txt --no-deps --disable-pip
+          uv run --no-project --with pip-audit python -m pip_audit -r /tmp/runtime.txt --no-deps --disable-pip \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
   production-container:
     runs-on: ubuntu-latest
