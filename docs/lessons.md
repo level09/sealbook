@@ -795,6 +795,9 @@ covers in the text it was read from (`span_blob`).
   in the page text. Only a line that starts with the Arabic word keeps the digits
   next to it ("999 الفرع"). The generator finds every claimed value in pypdf's text
   and fails when one is missing, so a layout change cannot silently orphan a claim.
+- A pypdf upgrade can change page text without an error: 7.2.0 dropped spaces beside
+  colons and slashes in Arabic lines and moved the offsets in both `expected.json`
+  files. Compare `extract_text()` between versions on real PDFs before upgrading.
 - A name that wraps in a PDF wraps in its text layer ("Al-\nAli"), and the claim
   quote no longer matches. Names sit in `white-space: nowrap` spans.
 - Text read from a file (PDF page text, OCR text, a transcript) has no acquisition,

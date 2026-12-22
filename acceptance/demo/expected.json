@@ -453,15 +453,15 @@
   },
   "testimony_reem.pdf": {
     "extractor": "pypdf PdfReader(...).pages[0].extract_text(), as sealbook.discovery.indexing.pdf_pages",
-    "text_len": 382,
+    "text_len": 381,
     "facts": [
       {
         "key": "branch",
         "value": "الفرع 999",
         "extracted_as": "999 الفرع",
         "span": {
-          "start": 215,
-          "end": 224
+          "start": 214,
+          "end": 223
         }
       },
       {
@@ -469,8 +469,8 @@
         "value": "سجن ك المركزي",
         "extracted_as": "سجن ك المركزي",
         "span": {
-          "start": 262,
-          "end": 275
+          "start": 261,
+          "end": 274
         }
       },
       {

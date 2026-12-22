@@ -19,7 +19,7 @@ dependencies = [
     "pgvector>=0.4,<1",
     "pdqhash>=0.2,<1",
     "numpy>=2,<3",
-    "pypdf>=6.21,<7",
+    "pypdf>=7.4.2,<8",
     "pypdfium2>=5,<6",
     "faster-whisper==1.2.1",
     "openpyxl==3.1.5",
@@ -32,7 +32,7 @@ dependencies = [
 full = ["stkit[full]"]  # PostgreSQL and Redis
 
 [dependency-groups]
-dev = ["stkit[dev]", "pypdf>=6.21.1"]
+dev = ["stkit[dev]", "pypdf>=7.4.2"]
 
 [tool.stk]
 app = "sealbook.app:app"
