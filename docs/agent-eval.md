@@ -373,6 +373,9 @@ distance of each Arabic value to its closest stretch of the answer.
 | `xiaomi/mimo-v2.6-pro` | 0.013 | 63/63 | 14/33 | 0.211 | right | 12.6 | 0.0198 |
 | `nvidia/nemotron-3.5-super-vl` | 0.004 | 62/63 | 13/28 | 0.189 | right | 3.8 | 0.0011 |
 
+Since 2026-12-22 `openai/gpt-6.2-sol` and `openai/gpt-6.2-astra` have no strict
+endpoint either, and `OCR_MODEL` defaults to `anthropic/claude-opus-5.5`.
+
 `xiaomi/mimo-v2.6-flash` ran out of tokens on 7 of 15 pages and `tencent/hy4` took
 over 30 s a page and was stopped; Gemini 4 Argon, Gemini 3.8 Flash and Claude Fable
 5.2 answered 404 on the strict route. The typed Latin pages no longer separate

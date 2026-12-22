@@ -34,6 +34,9 @@
   zero-retention endpoint without Safety Retention. Search reads text only by
   default (`EMBEDDING_MEDIA`); a server indexed with Gemini rebuilds with
   `stk enrich --rebuild`.
+- OCR reads with Claude Opus 5.5 since 2026-12-22: GPT-6.2 Sol lost its
+  zero-retention endpoint without Safety Retention, so an account set to ZDR only
+  was refused and scans went unread.
 - stk 17.3.1: evidence runs are `uv run stk runner`; httpx2 and stk's netguard.
 - Docker Compose runs the runner, keeps evidence in a volume and serves TLS through
   Caddy.

@@ -162,7 +162,7 @@ policy row to `{local}` so nothing falls back to a hosted model.
 | `ANTHROPIC_API_KEY` | Key for the `anthropic` route (not zero retention; see Proactive agents) |
 | `MODEL_ANTHROPIC` | Claude model for OCR and extraction on the `anthropic` route, tried last; a source uses it only when its policy row allows `anthropic`, so set that for public material only |
 | `ASSESS_MODEL` | OpenRouter model for the first pass (triage, title, description, labels) on `cloud-zdr` and `cloud`, for text, photos and video, default `openai/gpt-6-luna` (since 2026-11-22, the best of six strict zero-retention models on the cases' first passes, see [agent-eval](agent-eval.md)); empty uses the route's model |
-| `OCR_MODEL` | OpenRouter model for OCR on `cloud-zdr` and `cloud`, default `openai/gpt-6.2-sol` (since 2026-11-22, the cheapest of five strict zero-retention models that read every value on the case and demo scans, see [agent-eval](agent-eval.md)); empty uses the route's model |
+| `OCR_MODEL` | OpenRouter model for OCR on `cloud-zdr` and `cloud`, default `anthropic/claude-opus-5.5` (since 2026-12-22, when `openai/gpt-6.2-sol` lost its strict zero-retention endpoint; it read every value on the case and demo scans, see [agent-eval](agent-eval.md)); empty uses the route's model |
 | `GOOGLE_VISION_API_KEY` | Turns on the `vision` route: Google Cloud Vision document text detection, which the policy prefers for OCR of ordinary sources (Arabic and English hints). Sensitive sources never use it unless a policy row allows `vision` for them |
 
 Checked here on 2026-10-25: `google/gemma-4-31b-it` on the zero-retention route read the

@@ -174,12 +174,11 @@ class Config(stk.Config):
     # prefers for OCR of ordinary sources: it reads text and never describes a picture.
     # OCR on OpenRouter (cloud-zdr, cloud) uses its own model. Google's models have
     # only zero-retention endpoints with Safety Retention, which an account set to
-    # ZDR only refuses (checked 2026-11-22); of 19 models with a strict endpoint,
-    # GPT-6.2 Sol, Opus 5.5, Kimi K3.1 Pro, GPT-6.2 Astra and Grok 4.7 read every
-    # value on the cases' and demo's scans, Arabic handwriting included, and Sol
-    # costs least of them (2026-11-22, docs/agent-eval.md). OCR_MODEL= (empty) uses
-    # the route's model.
-    OCR_MODEL = os.environ.get("OCR_MODEL", "openai/gpt-6.2-sol")
+    # ZDR only refuses (checked 2026-11-22), and GPT-6.2 Sol and Astra joined them
+    # (checked 2026-12-22). Opus 5.5 keeps a strict endpoint and read every value on the
+    # cases' and demo's scans, Arabic handwriting included (docs/agent-eval.md).
+    # OCR_MODEL= (empty) uses the route's model.
+    OCR_MODEL = os.environ.get("OCR_MODEL", "anthropic/claude-opus-5.5")
     # The first pass (triage, title, description, labels) on OpenRouter, for text,
     # photos and video. On the cases' 94 first passes GPT-6 Luna judged every item
     # "no evidence", as it should, and put no violence words on weather clips; on 18
