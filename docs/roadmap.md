@@ -104,9 +104,8 @@ workflow with the typing gone.
 9. **A start page.** Done 2026-11-11, see [status](status.md). Sign-in lands on To do,
    which opens with the one item to start on, the newest brief, starter steps for a
    new analyst and what changed since they left.
-10. **First hour, tested.** Pending. An analyst who knows Bayanat works a batch on
-   app.sealbook.org from upload to a finalized item, and what slows them becomes the
-   next list.
+10. **First hour, tested.** Pending. An analyst who knows Bayanat works a batch
+   from upload to a finalized item, and what slows them becomes the next list.
 
 ## Done: the analyst's method, done first by agents (2026-10-31)
 
