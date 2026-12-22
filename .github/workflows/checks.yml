@@ -175,11 +175,15 @@ jobs:
         # published 2026-12-10 with no fixed release; 3.13.0, the latest, is affected
         # (checked on PyPI and osv.dev 2026-12-22). Remove these ignores and run
         # `uv lock --upgrade-package orjson` once a release above 3.13.0 fixes them.
+        # pillow: CVE-2026-137940, published 2026-12-22, a crash in ImageMath's integer
+        # division; 13.0.0 is the latest and has no fix. Sealbook never calls ImageMath.
+        # Remove the ignore and run `uv lock --upgrade-package pillow` once one is out.
         run: |
           uv export --frozen --no-hashes --no-emit-project --extra full -o /tmp/runtime.txt
           uv run --no-project --with pip-audit python -m pip_audit -r /tmp/runtime.txt --no-deps --disable-pip \
             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
-            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940
 
   production-container:
     runs-on: ubuntu-latest
