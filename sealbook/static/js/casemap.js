@@ -183,6 +183,7 @@ export const CaseTimeline = {
   },
 };
 
+// casemap/index.html calls registerStkComponents(app) before it mounts this.
 export const caseMapPage = boot => ({
   mixins: [layoutMixin],
   delimiters: config.delimiters,

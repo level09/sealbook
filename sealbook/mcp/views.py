@@ -11,6 +11,7 @@ from quart import (
     Response,
     current_app,
     g,
+    make_response,
     redirect,
     render_template,
     request,
@@ -168,7 +169,16 @@ async def authorize():
         "loopback": oauth.is_loopback(redirect_uri),
         "scopes": [{"name": s, "description": oauth.SCOPES[s]} for s in scopes],
     }
-    return await render_template("mcp/consent.html", page=page, nonce=pending["nonce"])
+    response = await make_response(
+        await render_template("mcp/consent.html", page=page, nonce=pending["nonce"])
+    )
+    # stk's default policy adds form-action 'self', which Chromium also applies to
+    # the redirect that answers a form: Approve and Deny would never reach the agent.
+    # Naming its origin is not enough, since CSP cannot name an IPv6 loopback.
+    response.headers["Content-Security-Policy"] = (
+        "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    )
+    return response
 
 
 @bp_mcp.post("/oauth/authorize")

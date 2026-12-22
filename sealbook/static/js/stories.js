@@ -153,6 +153,7 @@ export const MAP = {light: {bg: '#eef0f1', land: '#f9f9f7', border: '#c9c9c3', s
 const tileColors = c => ({border: c.border, ink: c.seq, muted: c.muted});
 const basemapColors = c => ({bg: c.bg, land: c.land, border: c.border, muted: c.muted});
 
+// stories/index.html calls registerStkComponents(app) before it mounts this.
 export const storyPage = boot => ({
   mixins: [layoutMixin],
   delimiters: config.delimiters,

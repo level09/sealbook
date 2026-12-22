@@ -172,6 +172,10 @@ class McpTest(unittest.IsolatedAsyncioTestCase):
             },
         )
         self.assertEqual(response.status_code, 200, await response.get_data(True))
+        # Chromium applies form-action to the redirect that answers the form.
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertNotIn("form-action", policy)
         async with self.browser.session_transaction() as cookie:
             nonce = cookie["mcp_authz"]["nonce"]
             csrf = cookie["_csrf_token"]

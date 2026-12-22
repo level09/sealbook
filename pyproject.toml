@@ -10,9 +10,10 @@ license = {text = "AGPL-3.0-or-later"}
 requires-python = ">=3.11"
 
 dependencies = [
-    "stkit>=17.21.1,<18",
+    "stkit>=17.28.0,<18",
     "asyncpg>=0.30.0",
     "httpx2>=2.16.0",
+    "orjson>=3.12.0",
     "jsonschema>=4.23",
     "asn1crypto>=1.5.1",
     "pgvector>=0.4,<1",
@@ -79,4 +80,7 @@ indent-style = "space"
 [tool.uv]
 # Transitive (huggingface-hub); 4.3.0 clears the advisories pip-audit listed on
 # 2026-12-05 (CVE-2026-144333 and the rest of that batch).
-constraint-dependencies = ["filelock>=4.3.0"]
+# webauthn 3.1.0 asks a new passkey for ES384 first, which the ledger's verifier
+# (sealbook/ledger/offline_sigs.py: ES256 and Ed25519) refuses, so its signatures
+# would not count (2026-12-22). Lift this once the verifier reads ES384.
+constraint-dependencies = ["filelock>=4.3.0", "webauthn<3.1"]

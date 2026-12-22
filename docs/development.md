@@ -5,7 +5,7 @@ The evidence application requires PostgreSQL; SQLite supports only isolated
 framework tests. Start with [architecture.md](architecture.md), [operations.md](operations.md)
 and [lessons.md](lessons.md). The conventions below are inherited from stk.
 
-stk is a dependency (`stkit>=17.11.0,<18`), not a fork. Sealbook's code is the
+stk is a dependency (`stkit>=17.28.0,<18`), not a fork. Sealbook's code is the
 `sealbook/` package: `sealbook/app.py` composes `Stk(__name__, config=Config,
 extensions=[...])` and `sealbook/settings.py` holds `class Config(stk.Config)`.
 Paths under `stk/` below name files in the installed stk package; never edit them.
@@ -176,7 +176,7 @@ Sealbook's own blueprints share `sealbook/web.py`: `protect(bp)` lets in analyst
 - 2FA via TOTP authenticator (`SECURITY_TWO_FACTOR = True`)
 - WebAuthn as first or multi-factor (`SECURITY_WEBAUTHN = True`)
 - OAuth (Google, GitHub) via AuthLib `AsyncOAuth2Client`
-- Password hashing: Argon2id, min 12 chars; legacy hashes upgrade on login
+- Password hashing: Argon2id, min 15 chars; legacy hashes upgrade on login
 - Account lockout: `failed_login_count` + `locked_until` on User model
 - Recovery codes (3 codes, hashed at rest, displayed only once at generation)
 - Session freshness: 60-minute window, enforced on 2FA/recovery/passkey management routes (stale session gets 401)

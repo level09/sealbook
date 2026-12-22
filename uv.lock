@@ -8,7 +8,10 @@ resolution-markers = [
 ]
 
 [manifest]
-constraints = [{ name = "filelock", specifier = ">=4.3.0" }]
+constraints = [
+    { name = "filelock", specifier = ">=4.3.0" },
+    { name = "webauthn", specifier = "<3.1" },
+]
 
 [[package]]
 name = "aiofiles"
@@ -1734,6 +1737,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pyasn1-modules"
+version = "0.4.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyasn1" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e9/e6/78ebbb10a8c8e4b61a59249394a4a594c1a7af95593dc933a349c8d00964/pyasn1_modules-0.4.2.tar.gz", hash = "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6", size = 307892, upload-time = "2025-03-28T02:41:22.17Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl", hash = "sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a", size = 181259, upload-time = "2025-03-28T02:41:19.028Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1939,7 +1954,7 @@ wheels = [
 
 [[package]]
 name = "quart-security"
-version = "2.5.0"
+version = "2.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -1958,9 +1973,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/c3/1ca88a06329a8987a77aca1ebaa5e19b81ad2b8a1b3840c92822a7c8a2c7/quart_security-2.5.0.tar.gz", hash = "sha256:dc3db6db21ad6a52c5162cbd3aeb20b93570f9d9762c0c2b57086afbd48d6ea4", size = 48500, upload-time = "2026-11-28T22:33:53.403Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/f8/bbc6eceea6a32c92248c2bed104f887b9ec1bec1ce43575977c7a0eb4de2/quart_security-2.6.0.tar.gz", hash = "sha256:33559bc61de88111664d1ca47cc5bace340a60f802848fe4ad004bf4b1f4cde8", size = 49267, upload-time = "2026-12-05T12:47:15.066Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3e/3b/fb241c0d6f1472062221c37918e9e72b589b1fe0b44bbb68a5900bdcdb09/quart_security-2.5.0-py3-none-any.whl", hash = "sha256:c5c92abfc9508845499540b5550760851248a7f169e1dd7553d0652de40b80cc", size = 55745, upload-time = "2026-11-28T22:33:52.363Z" },
+    { url = "https://files.pythonhosted.org/packages/42/b9/85783786ab96495df0deb8b2f47cead3f253da9a79800a5cb16fe7e3ff9a/quart_security-2.6.0-py3-none-any.whl", hash = "sha256:254096c69fe66a305a9c32fb0f3271d44c73b11cb010665f97100d9160c118bf", size = 56325, upload-time = "2026-12-05T12:47:13.946Z" },
 ]
 
 [[package]]
@@ -2185,6 +2200,7 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "openpyxl" },
+    { name = "orjson" },
     { name = "pdqhash" },
     { name = "pgvector" },
     { name = "playwright" },
@@ -2215,12 +2231,13 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "numpy", specifier = ">=2,<3" },
     { name = "openpyxl", specifier = "==3.1.5" },
+    { name = "orjson", specifier = ">=3.12.0" },
     { name = "pdqhash", specifier = ">=0.2,<1" },
     { name = "pgvector", specifier = ">=0.4,<1" },
     { name = "playwright", specifier = ">=1.64.1" },
     { name = "pypdf", specifier = ">=6.21,<7" },
     { name = "pypdfium2", specifier = ">=5,<6" },
-    { name = "stkit", specifier = ">=17.21.1,<18" },
+    { name = "stkit", specifier = ">=17.28.0,<18" },
     { name = "stkit", extras = ["full"], marker = "extra == 'full'" },
     { name = "yt-dlp", specifier = "==2026.10.21" },
 ]
@@ -2290,7 +2307,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.21.1"
+version = "17.28.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2307,7 +2324,6 @@ dependencies = [
     { name = "joserfc" },
     { name = "jsonschema" },
     { name = "libpass" },
-    { name = "orjson" },
     { name = "pillow" },
     { name = "psycopg2-binary" },
     { name = "python-dotenv" },
@@ -2321,9 +2337,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ff/79/5dfdabedb28a421ae955d9bed6ef9a9ae4f6eebf3adcb346a96e5fc6f28f/stkit-17.21.1.tar.gz", hash = "sha256:7ebee81e484404589cbbfe308821c5693f8ae93b174ba45af31a7fa4b5470267", size = 2045012, upload-time = "2026-11-29T12:02:59.658Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/3a/95b48df0180a6757a8af90bfd221f1411ffcbbb3ce7217a391ab2f607447/stkit-17.28.0.tar.gz", hash = "sha256:d6f590231bba19f9f4bbfbd00c9a0dc3b954bb34b653b69680c86b5046d00321", size = 2051965, upload-time = "2026-12-21T12:03:37.904Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/66/80bad822ba3f84669c3e26071e2d3583aae2aaeee28718a26369de60810e/stkit-17.21.1-py3-none-any.whl", hash = "sha256:2d5f9bda4c36a7c5776e50fc02f17de97dc681c6dd08513bcb6d9fa5377dcd0e", size = 1939871, upload-time = "2026-11-29T12:02:57.937Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/87/b381514cbac08b10313da624a642acce7e08f8f1c505e3e6e3ba681d6a52/stkit-17.28.0-py3-none-any.whl", hash = "sha256:cdadc808bd5dfeb7426be562fc1f7ce37b297c0bb2e501f10573c781d72aca5b", size = 1947373, upload-time = "2026-12-21T12:03:35.992Z" },
 ]
 
 [package.optional-dependencies]
@@ -2457,17 +2473,18 @@ wheels = [
 
 [[package]]
 name = "webauthn"
-version = "2.7.1"
+version = "3.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cbor2" },
     { name = "cryptography" },
     { name = "pyasn1" },
+    { name = "pyasn1-modules" },
     { name = "pyopenssl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6c/f4/9529bcf85ef46c76842b84c66ffa8ec31f18e3aacd1330b62f440077b45b/webauthn-2.7.1.tar.gz", hash = "sha256:2a1ebbfffc4a83e31d3db5d69113944bc49d05fae77770c2d4e388386cb9656e", size = 124256, upload-time = "2026-02-11T23:36:02.302Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/e6/31390f9f2226722d758483b2b56822c3ef89ea577523d99d5eaf0220d2fc/webauthn-3.0.1.tar.gz", hash = "sha256:da862342c91fc03fbcf9a89cee7346e55c56f8b93fbaf66cfe8a55e2f0a05f6c", size = 160641, upload-time = "2026-09-25T16:18:37.727Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/90/5b/f73513367a9d34b199de916b44306acfa4027b57f7e22200421212b1f763/webauthn-2.7.1-py3-none-any.whl", hash = "sha256:d57e9613c65e0c6a4db7ee715fb49ebdf3c4a6eb3979729eeb497c99105e8181", size = 71684, upload-time = "2026-02-11T23:36:00.864Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/5e/cc651030a1d43010234247ab4361aac17276f62b185975100ba62aa00cf7/webauthn-3.0.1-py3-none-any.whl", hash = "sha256:9927b2f530773bd1d7f8194cd643a2e634a20995ea31f2d8f7a3e70b11c93e31", size = 73910, upload-time = "2026-09-25T16:18:36.405Z" },
 ]
 
 [[package]]
