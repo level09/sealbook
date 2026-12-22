@@ -343,7 +343,9 @@ async def _explain(db, links: list[dict]) -> None:
     """Why each cited link was made, for a reader who was not there: the reason
     recorded with it, who accepted it (its newest accepting review, else its human
     author) and the claims it rested on, each opening at its place in its source.
-    A basis claim that is no longer current or whose source is gone is left out."""
+    A basis claim that is no longer current or whose source is gone is left out.
+    The reason may quote what it rested on, so it waits for the reveal of any
+    sensitive source under it, as those claims' own values do."""
     ids = [uuid.UUID(i["id"]) for i in links]
     rows = {
         str(sid): (v or {}, name if kind == "human" else None)
@@ -387,11 +389,11 @@ async def _explain(db, links: list[dict]) -> None:
     }
     for i in links:
         v, author = rows.get(i["id"], ({}, None))
-        i["why"] = v.get("why")
         i["by"] = accepted.get(f"statement:{i['id']}") or author
         i["basis"] = [
             claims[str(b)] for b in basis.get(i["id"], []) if str(b) in claims
         ]
+        i["why"] = None if any(b["masked"] for b in i["basis"]) else v.get("why")
 
 
 # Each citeable kind and the list citeable() returns it in.

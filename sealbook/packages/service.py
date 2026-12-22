@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sealbook import blobs
+from sealbook.discovery.service import available
 from sealbook.ledger import attest, chain
 from sealbook.ledger.contracts import PolicyRow, Prop, Refused, StatementIn, Tier
 from sealbook.ledger.gate import resolve
@@ -233,7 +234,8 @@ def _sealed(found: list[dict]) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
 async def _under_links(db: AsyncSession, brief: Brief, rests: list) -> list[uuid.UUID]:
     """The factual claims under each same-person link a conclusion rests on, so a
     reader with the package alone can follow why the records were joined. A claim
-    under a link that nobody accepted stays out, as it would from a sentence. An
+    under a link that nobody accepted stays out, as it would from a sentence, and
+    so does one whose value or source was erased since the link was made. An
     audience kept from a link's value is kept from what the link rested on."""
     if PROFILES[brief.audience]["withhold"] & {Prop.SAME_AS, Prop.NOT_SAME}:
         return []
@@ -257,7 +259,12 @@ async def _under_links(db: AsyncSession, brief: Brief, rests: list) -> list[uuid
         await db.scalars(
             select(Statement.id)
             .join(StatementTier, StatementTier.statement_id == Statement.id)
-            .where(Statement.id.in_(ids), *factual_clause())
+            .join(Payload, Payload.commitment == Statement.commitment)
+            .where(
+                Statement.id.in_(ids),
+                *factual_clause(),
+                available(source(statement_blob())),
+            )
             .order_by(Statement.recorded_at)
         )
     )

@@ -535,6 +535,26 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
                 .limit(1)
             )
         self.assertIn(basis["id"], logged["statements"])
+        # The reason may quote the claim under it: once that claim's file is
+        # sensitive, the reason waits for the reveal with the claim's value.
+        async with ext.async_session_factory() as s:
+            await record_acquisition(
+                s,
+                blob_sha256=self.seed.blobs["vendors"],
+                origin="channel:synthetic/vendors-again",
+                collector_id=self.author,
+                at=datetime.now(UTC),
+                context={"investigation": CASE, "title": "Vendors"},
+                sensitivity="sensitive",
+                doc_type="register",
+            )
+            await s.commit()
+        detail = await (
+            await client.get(f"/api/cases/conclusions/{c['id']}")
+        ).get_json()
+        [item] = detail["items"]
+        self.assertTrue(item["basis"][0]["masked"])
+        self.assertIsNone(item["why"])
 
     async def test_todo_puts_open_first_passes_under_the_conclusion_first(self):
         async with ext.async_session_factory() as s:
@@ -948,6 +968,17 @@ class ConclusionTest(unittest.IsolatedAsyncioTestCase):
             )
             await seed.review(self.human, name, "reject", "misread")
             await s.flush()
+            self.assertEqual(await under("court"), [])
+            await s.rollback()
+            # Another row of the same register is erased: the register, and the
+            # claim that would ship it, stay out.
+            self.assertEqual(await under("court"), [name.id])
+            other = await s.scalar(
+                select(Statement.commitment).where(
+                    Statement.span_blob == name.span_blob, Statement.id != name.id
+                )
+            )
+            await s.execute(delete(Payload).where(Payload.commitment == other))
             self.assertEqual(await under("court"), [])
             await s.rollback()
 
